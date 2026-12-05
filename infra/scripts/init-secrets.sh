@@ -8,8 +8,9 @@ mkdir -p secrets
 if [ ! -f secrets/mongo-keyfile ]; then
   openssl rand -base64 756 > secrets/mongo-keyfile
   chmod 400 secrets/mongo-keyfile
-  # O mongod roda com uid 999 dentro do container.
-  sudo chown 999:999 secrets/mongo-keyfile
+  # O mongod roda com uid 999 dentro do container. O usuário deploy não tem
+  # senha de sudo; se falhar, rode como root: chown 999:999 infra/secrets/mongo-keyfile
+  sudo -n chown 999:999 secrets/mongo-keyfile || echo "ATENÇÃO: rode como root: chown 999:999 $(pwd)/secrets/mongo-keyfile"
   echo "keyfile criado em infra/secrets/mongo-keyfile"
 fi
 
