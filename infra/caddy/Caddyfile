@@ -1,0 +1,23 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# API (NestJS)
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:3333
+}
+
+# Dashboard do lojista (SPA estática)
+{$DASHBOARD_DOMAIN} {
+	encode zstd gzip
+	root * /srv/dashboard
+	try_files {path} /index.html
+	file_server
+}
+
+# Loja (Next.js). Domínios próprios das lojas entram aqui depois (on-demand TLS).
+{$STORE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy storefront:3000
+}

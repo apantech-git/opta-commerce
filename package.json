@@ -1,0 +1,19 @@
+{
+  "name": "opta-commerce",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @opta/shared build && pnpm --parallel -r --filter ./apps/** --filter @opta/shared dev",
+    "dev:api": "pnpm --filter @opta/api dev",
+    "dev:dashboard": "pnpm --filter @opta/dashboard dev",
+    "dev:storefront": "pnpm --filter @opta/storefront dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm --filter @opta/shared build && pnpm -r --if-present typecheck",
+    "db:up": "docker compose -f infra/docker-compose.dev.yml up -d",
+    "db:down": "docker compose -f infra/docker-compose.dev.yml down"
+  }
+}
