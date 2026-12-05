@@ -2,21 +2,27 @@
 	email {$ACME_EMAIL}
 }
 
-# API (NestJS)
-{$API_DOMAIN} {
+# Plataforma: Dashboard do lojista (SPA) e API (NestJS) no mesmo domínio.
+#   https://serv.optacommerce.com.br/        -> Dashboard
+#   https://serv.optacommerce.com.br/v1/...  -> API
+{$PLATFORM_DOMAIN} {
 	encode zstd gzip
-	reverse_proxy api:3333
+
+	handle /v1/* {
+		reverse_proxy api:3333
+	}
+	handle /health {
+		reverse_proxy api:3333
+	}
+	handle {
+		root * /srv/dashboard
+		try_files {path} /index.html
+		file_server
+	}
 }
 
-# Dashboard do lojista (SPA estática)
-{$DASHBOARD_DOMAIN} {
-	encode zstd gzip
-	root * /srv/dashboard
-	try_files {path} /index.html
-	file_server
-}
-
-# Loja (Next.js). Domínios próprios das lojas entram aqui depois (on-demand TLS).
+# Lojas (Next.js), ex.: illuminare.serv.optacommerce.com.br.
+# Domínios próprios das lojas entram aqui depois (on-demand TLS).
 {$STORE_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy storefront:3000

@@ -8,7 +8,7 @@ services:
       context: ..
       dockerfile: infra/caddy/Dockerfile
       args:
-        VITE_API_URL: https://${API_DOMAIN}/v1
+        VITE_API_URL: /v1
     restart: unless-stopped
     ports:
       - "80:80"
@@ -16,8 +16,7 @@ services:
       - "443:443/udp"
     environment:
       ACME_EMAIL: ${ACME_EMAIL}
-      API_DOMAIN: ${API_DOMAIN}
-      DASHBOARD_DOMAIN: ${DASHBOARD_DOMAIN}
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN}
       STORE_DOMAIN: ${STORE_DOMAIN}
     volumes:
       - caddy-data:/data
@@ -37,7 +36,7 @@ services:
       PORT: 3333
       MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/opta?replicaSet=rs0&authSource=admin
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
-      CORS_ORIGINS: https://${DASHBOARD_DOMAIN},https://${STORE_DOMAIN}
+      CORS_ORIGINS: https://${PLATFORM_DOMAIN},https://${STORE_DOMAIN}
     depends_on:
       mongo:
         condition: service_healthy
