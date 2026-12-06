@@ -17,6 +17,7 @@ services:
     environment:
       ACME_EMAIL: ${ACME_EMAIL}
       PLATFORM_DOMAIN: ${PLATFORM_DOMAIN}
+      PLATFORM_ALIAS: ${PLATFORM_ALIAS}
       STORE_DOMAIN: ${STORE_DOMAIN}
     volumes:
       - caddy-data:/data

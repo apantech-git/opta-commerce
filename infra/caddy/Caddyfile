@@ -3,9 +3,11 @@
 }
 
 # Plataforma: Dashboard do lojista (SPA) e API (NestJS) no mesmo domínio.
-#   https://serv.optacommerce.com.br/        -> Dashboard
-#   https://serv.optacommerce.com.br/v1/...  -> API
-{$PLATFORM_DOMAIN} {
+#   https://dash.optacommerce.com.br/        -> Dashboard
+#   https://dash.optacommerce.com.br/v1/...  -> API
+# PLATFORM_ALIAS (serv.optacommerce.com.br) atende igual, para não quebrar
+# links e integrações antigas. Os dois precisam estar preenchidos no .env.
+{$PLATFORM_DOMAIN}, {$PLATFORM_ALIAS} {
 	encode zstd gzip
 
 	handle /v1/* {

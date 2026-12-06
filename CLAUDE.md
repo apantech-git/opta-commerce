@@ -72,7 +72,7 @@ No Windows, o Docker Desktop precisa estar aberto antes do `pnpm db:up`.
 - **VPS Hostinger:** Ubuntu 22.04, 2 vCPU, 8 GB RAM (IP no `~/.ssh/config` do dev, host `opta`).
 - **Acesso:** somente por chave SSH (`~/.ssh/id_ed25519_apantech`). Atalhos no `~/.ssh/config`: `ssh opta` (usuário `deploy`, grupo docker) e `ssh opta-root`. Login por senha desativado. O usuário `deploy` não tem senha de sudo; tarefas de root vão por `ssh opta-root`.
 - **Domínios** (DNS na Hostinger, registros A `serv` e `*.serv`):
-  - `https://serv.optacommerce.com.br`: Dashboard; a API fica no mesmo host em `/v1` e `/health`.
+  - `https://dash.optacommerce.com.br`: Dashboard; a API fica no mesmo host em `/v1` e `/health`. `serv.optacommerce.com.br` continua atendendo igual (`PLATFORM_ALIAS`).
   - `https://illuminare.serv.optacommerce.com.br`: loja piloto. Outras lojas: `<loja>.serv.optacommerce.com.br`, e domínio próprio depois (on-demand TLS no Caddy).
   - `optacommerce.com.br` (raiz) é reservado para o site de apresentação; não usar.
 - **HTTPS:** Caddy com Let's Encrypt (e-mail ACME em `infra/.env` na VPS).

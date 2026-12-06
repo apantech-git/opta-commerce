@@ -44,7 +44,7 @@ Verificações: `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
 1. Como root, uma única vez: `bash infra/scripts/setup-vps.sh` (Docker, usuário `deploy`, firewall, swap).
 2. Como `deploy`: clonar o repositório, `bash infra/scripts/init-secrets.sh`, preencher `infra/.env` e `infra/api.env`.
-3. DNS: registros A `serv` e `*.serv` (em optacommerce.com.br) apontando para o IP da VPS. Dashboard e API ficam em `serv.optacommerce.com.br` (API em `/v1`), lojas em `<loja>.serv.optacommerce.com.br`.
+3. DNS: registros A `dash`, `serv` e `*.serv` (em optacommerce.com.br) apontando para o IP da VPS. Dashboard e API ficam em `dash.optacommerce.com.br` (API em `/v1`; `serv` atende igual), lojas em `<loja>.serv.optacommerce.com.br`.
 4. `cd infra && docker compose -f docker-compose.prod.yml --env-file .env up -d --build`
 
 O Caddy emite os certificados HTTPS automaticamente.
