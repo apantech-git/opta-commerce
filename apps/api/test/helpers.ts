@@ -12,7 +12,8 @@ import request from 'supertest';
  * Sobe a API inteira contra um banco de teste descartável no Mongo local
  * (`pnpm db:up`). Cada arquivo de teste usa um banco novo, apagado no fim.
  */
-export async function startTestApp() {
+/** `env` sobrescreve as variáveis padrão do teste (ex.: `{ SIGNUP_ENABLED: 'false' }`). */
+export async function startTestApp(env: Record<string, string> = {}) {
   const dbName = `opta_test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const uploads = mkdtempSync(join(tmpdir(), 'opta-uploads-'));
   process.env.MONGODB_URI = `mongodb://localhost:27017/${dbName}?replicaSet=rs0&directConnection=true`;
@@ -21,6 +22,7 @@ export async function startTestApp() {
   process.env.PUBLIC_URL = 'http://localhost:3333';
   process.env.SIGNUP_ENABLED = 'true';
   process.env.NODE_ENV = 'test';
+  Object.assign(process.env, env);
 
   const { AppModule } = await import('../src/app.module.js');
   const { configureApp } = await import('../src/main.js');

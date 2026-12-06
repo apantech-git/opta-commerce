@@ -1,6 +1,20 @@
 import { CurrentUser, Public, RefreshTokenError } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { Body, Controller, Cookies, Get, Headers, HttpCode, HttpStatus, Patch, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  type CanActivate,
+  Controller,
+  Cookies,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Injectable,
+  Patch,
+  Post,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
 import type { AuthUser } from '../common/auth-user.js';
@@ -31,22 +45,33 @@ function claimsOf(accessToken: string): Record<string, unknown> {
   }
 }
 
+/**
+ * Cadastro fechado (SIGNUP_ENABLED=false) responde 404 antes de validar o corpo:
+ * guards rodam antes dos pipes, então a rota não revela quais campos espera.
+ */
+@Injectable()
+export class SignupEnabledGuard implements CanActivate {
+  constructor(private readonly config: ConfigService<Env, true>) {}
+
+  canActivate() {
+    if (!this.config.get('SIGNUP_ENABLED', { infer: true })) {
+      throw notFound('O cadastro de novas lojas ainda não está aberto.');
+    }
+    return true;
+  }
+}
+
 @Controller()
 export class AuthController {
-  private readonly signupEnabled: boolean;
-
   constructor(
     private readonly auth: AuthService,
     private readonly cookie: RefreshCookie,
-    config: ConfigService<Env, true>,
-  ) {
-    this.signupEnabled = config.get('SIGNUP_ENABLED', { infer: true });
-  }
+  ) {}
 
   @Public()
+  @UseGuards(SignupEnabledGuard)
   @Post('auth/signup')
   async signup(@Body({ schema: signupSchema }) dto: SignupDto, @Res({ passthrough: true }) res: unknown) {
-    if (!this.signupEnabled) throw notFound('O cadastro de novas lojas ainda não está aberto.');
     const { pair, remember, body } = await this.auth.signup(dto);
     this.cookie.set(res, pair.refreshToken, remember);
     return body;
