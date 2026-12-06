@@ -44,6 +44,12 @@ export class AuthService {
   }
 
   async signup(dto: SignupDto) {
+    const { userId, storeId } = await this.createAccount(dto);
+    return this.session(userId, { store: storeId, remember: true });
+  }
+
+  /** Cria a pessoa e a loja, com ela como dona (uma transação). Usado pelo cadastro e pelo comando create-store. */
+  async createAccount(dto: SignupDto) {
     const passwordHash = await this.hasher.hash(dto.password);
     let userId = '';
     let storeId = '';
@@ -62,7 +68,7 @@ export class AuthService {
       }
       throw err;
     }
-    return this.session(userId, { store: storeId, remember: true });
+    return { userId, storeId };
   }
 
   /** Emite o par de tokens e monta a resposta de login. */
