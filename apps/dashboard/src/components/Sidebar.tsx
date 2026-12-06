@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { initials, logout, roleShort, storeUrl, useSession } from '../lib/auth.ts'
+import { stagger } from '../lib/motion.ts'
 import { nav } from '../nav.ts'
 import { Icon } from './Icon.tsx'
 
-type Pill = { y: number; h: number }
+/** Bordas da pílula medidas a partir do topo e da base do menu; `dir` diz para onde ela foi. */
+type Pill = { top: number; bottom: number; dir: 'up' | 'down' }
 
 export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const navRef = useRef<HTMLElement>(null)
@@ -20,10 +22,16 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const [pill, setPill] = useState<Pill | null>(null)
   const [animate, setAnimate] = useState(false)
 
-  // A pílula escura desliza até o item ativo a cada troca de página.
+  // A pílula escura vai até o item ativo a cada troca de página. As duas bordas
+  // andam separadas: a da frente sai antes e a de trás alcança depois, então a
+  // pílula se estica no caminho e encolhe ao chegar.
   useLayoutEffect(() => {
-    const active = navRef.current?.querySelector<HTMLElement>('a[aria-current="page"]')
-    setPill(active ? { y: active.offsetTop, h: active.offsetHeight } : null)
+    const navEl = navRef.current
+    const active = navEl?.querySelector<HTMLElement>('a[aria-current="page"]')
+    if (!navEl || !active) return setPill(null)
+    const top = active.offsetTop
+    const bottom = navEl.clientHeight - (active.offsetTop + active.offsetHeight)
+    setPill((prev) => ({ top, bottom, dir: prev && top < prev.top ? 'up' : 'down' }))
   }, [pathname])
 
   useLayoutEffect(() => {
@@ -34,7 +42,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
 
   return (
     <aside className="sidebar" aria-label="Navegação">
-      <Link to="/" className="brand" onClick={onNavigate}>
+      <Link viewTransition to="/" className="brand" onClick={onNavigate}>
         <span className="brand-mark">
           <Icon name="logo" size={18} strokeWidth={2.4} />
         </span>
@@ -50,15 +58,18 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           <span
             className="nav-pill"
             data-animate={animate || undefined}
-            style={{ transform: `translateY(${pill.y}px)`, height: pill.h }}
+            data-dir={pill.dir}
+            style={{ top: pill.top, bottom: pill.bottom }}
           />
         )}
-        {nav.map((item) => (
+        {nav.map((item, i) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.to === '/'}
-            className="nav-link"
+            className="nav-link reveal"
+            style={stagger(i + 1)}
+            viewTransition
             onClick={onNavigate}
           >
             <Icon name={item.icon} />
@@ -92,7 +103,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         </div>
         <div className="user-chip">
           <span className="avatar">{initials(session?.user.name ?? '')}</span>
-          <Link to="/conta" className="user-chip-link" onClick={onNavigate} title="Minha conta">
+          <Link viewTransition to="/conta" className="user-chip-link" onClick={onNavigate} title="Minha conta">
             <strong>{session?.user.name}</strong>
             <span>
               {session?.store.name} · {session ? roleShort[session.role] : ''}

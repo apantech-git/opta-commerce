@@ -72,11 +72,86 @@ button {
   white-space: nowrap;
 }
 
-/* Troca de tema suave (com View Transitions quando o navegador suporta) */
+/* ---------- Transições entre estados (View Transitions) ----------
+   Navegar: a página antiga some rápido (sobe e desfoca) e a nova entra com
+   os próprios .reveal. O resto (menu, topo) não pisca: é a mesma tela.
+   Tema: o tema novo se abre num círculo a partir do botão (theme.ts). */
+.page {
+  view-transition-name: page;
+}
+
 ::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 420ms;
-  animation-timing-function: var(--ease);
+::view-transition-new(root),
+::view-transition-group(page),
+::view-transition-new(page) {
+  animation: none;
+}
+
+::view-transition-old(page) {
+  animation: page-out 180ms var(--ease) both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+    filter: blur(3px);
+  }
+}
+
+/* Na troca de tema a tela inteira é uma imagem só. */
+:root[data-vt='theme'] .page {
+  view-transition-name: none;
+}
+
+:root[data-vt='theme']::view-transition-new(root) {
+  animation: theme-reveal 700ms var(--ease-in-out) both;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 100%) var(--vt-y, 0));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 100%) var(--vt-y, 0));
+  }
+}
+
+/* Título da página sobe de dentro de uma máscara (o texto "nasce" da linha de base). */
+.page-head.reveal {
+  animation-name: fade;
+}
+
+.page-head h1 {
+  animation: title-in 720ms var(--ease) both;
+  animation-delay: 40ms;
+}
+
+.page-head p,
+.page-head-actions {
+  animation: rise var(--t-slow) var(--ease) both;
+  animation-delay: 140ms;
+}
+
+@keyframes title-in {
+  from {
+    transform: translateY(100%);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    transform: none;
+    clip-path: inset(0 0 -20% 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page),
+  :root[data-vt='theme']::view-transition-new(root),
+  .page-head h1,
+  .page-head p,
+  .page-head-actions {
+    animation: none;
+  }
 }
 
 /* ---------- Entrada dos elementos ---------- */
@@ -228,17 +303,26 @@ button {
 
 .nav-pill {
   position: absolute;
-  inset: 0 0 auto;
+  left: 0;
+  right: 0;
   border-radius: var(--r-md);
   background: var(--accent);
   box-shadow: var(--shadow-sm);
   pointer-events: none;
 }
 
+/* Indo para baixo, a borda de baixo sai na frente; indo para cima, a de cima.
+   A outra borda vai um pouco depois e mais devagar: a pílula estica e encolhe. */
 .nav-pill[data-animate] {
   transition:
-    transform 520ms var(--ease),
-    height 520ms var(--ease);
+    bottom 380ms var(--ease),
+    top 560ms var(--ease) 70ms;
+}
+
+.nav-pill[data-animate][data-dir='up'] {
+  transition:
+    top 380ms var(--ease),
+    bottom 560ms var(--ease) 70ms;
 }
 
 .nav-link {
@@ -1398,4 +1482,118 @@ button {
 .user-chip-link:hover strong {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ---------- Avisos (toasts) ---------- */
+.toaster {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--card);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: toast-in 520ms var(--ease) both;
+}
+
+.toast[data-leaving] {
+  animation: toast-out 260ms var(--ease) both;
+}
+
+.toast-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(100% + 24px)) scale(0.96);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+/* ---------- Dicas nos botões de ícone (aparecem abaixo, depois de um instante) ---------- */
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 30;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  pointer-events: none;
+  transition:
+    opacity var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 350ms;
+}
+
+/* ---------- Linha que acabou de mudar pisca de leve ---------- */
+.table tbody tr[data-flash] td {
+  animation: row-flash 1400ms var(--ease) both;
+}
+
+@keyframes row-flash {
+  0%,
+  30% {
+    background: rgb(from var(--ink) r g b / 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast[data-leaving],
+  .table tbody tr[data-flash] td {
+    animation: none;
+  }
 }

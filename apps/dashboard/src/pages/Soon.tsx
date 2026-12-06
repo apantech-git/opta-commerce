@@ -19,7 +19,7 @@ export function Soon({ item }: { item: NavItem }) {
         </span>
         <h2>Em breve</h2>
         <p>{item.soon}</p>
-        <Link to="/" className="btn btn-ghost btn-sm">
+        <Link viewTransition to="/" className="btn btn-ghost btn-sm">
           Voltar ao início
         </Link>
       </section>

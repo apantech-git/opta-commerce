@@ -1,9 +1,11 @@
 import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon.tsx'
+import { Segmented } from '../components/Segmented.tsx'
 import { ApiError } from '../lib/api.ts'
 import type { Page } from '../lib/catalog.ts'
 import { stagger } from '../lib/motion.ts'
+import { toast } from '../lib/toast.ts'
 import {
   type AdjustType,
   adjustStock,
@@ -49,17 +51,24 @@ export function Stock() {
   const tab = params.get('aba') === 'movimentacoes' ? 'movimentacoes' : 'saldos'
   const [version, setVersion] = useState(0)
   const [adjusting, setAdjusting] = useState<StockRow | null>(null)
+  // Linha que acabou de mudar (pisca de leve para o olho achar).
+  const [flash, setFlash] = useState<string | null>(null)
+  function flashRow(id: string) {
+    setFlash(id)
+    setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600)
+  }
 
   const lowCount = useLoad(`low:${version}`, () => listStock({ page: 1, low: true, limit: 1 }), '')
   const allCount = useLoad(`all:${version}`, () => listStock({ page: 1, limit: 1 }), '')
 
-  function update(next: Record<string, string>) {
+  // Trocar de aba usa a mesma transição da navegação (a aba antiga some rápido).
+  function update(next: Record<string, string>, viewTransition = false) {
     const p = new URLSearchParams(params)
     for (const [k, v] of Object.entries(next)) {
       if (v) p.set(k, v)
       else p.delete(k)
     }
-    setParams(p, { replace: true })
+    setParams(p, { replace: true, viewTransition })
   }
 
   const low = lowCount.data?.total
@@ -79,33 +88,31 @@ export function Stock() {
           </p>
         </div>
         <div className="page-head-actions">
-          <div className="toggle-chips" role="tablist" aria-label="Visão do estoque">
-            <button
-              type="button"
-              role="tab"
-              className="toggle-chip"
-              aria-selected={tab === 'saldos'}
-              aria-pressed={tab === 'saldos'}
-              onClick={() => update({ aba: '', pagina: '' })}
-            >
-              Saldos
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className="toggle-chip"
-              aria-selected={tab === 'movimentacoes'}
-              aria-pressed={tab === 'movimentacoes'}
-              onClick={() => update({ aba: 'movimentacoes', pagina: '', busca: '', baixo: '' })}
-            >
-              Movimentações
-            </button>
-          </div>
+          <Segmented
+            role="tablist"
+            label="Visão do estoque"
+            options={[
+              { value: 'saldos', label: 'Saldos' },
+              { value: 'movimentacoes', label: 'Movimentações' },
+            ]}
+            value={tab}
+            onChange={(v) =>
+              update(v === 'saldos' ? { aba: '', pagina: '' } : { aba: 'movimentacoes', pagina: '', busca: '', baixo: '' }, true)
+            }
+          />
         </div>
       </div>
 
       {tab === 'saldos' ? (
-        <Balances params={params} update={update} version={version} onAdjust={setAdjusting} onChange={() => setVersion((v) => v + 1)} />
+        <Balances
+          params={params}
+          update={update}
+          version={version}
+          flash={flash}
+          onFlash={flashRow}
+          onAdjust={setAdjusting}
+          onChange={() => setVersion((v) => v + 1)}
+        />
       ) : (
         <Movements params={params} update={update} version={version} />
       )}
@@ -114,7 +121,10 @@ export function Stock() {
         <AdjustDialog
           row={adjusting}
           onClose={() => setAdjusting(null)}
-          onDone={() => setVersion((v) => v + 1)}
+          onDone={(id) => {
+            setVersion((v) => v + 1)
+            flashRow(id)
+          }}
         />
       )}
     </>
@@ -131,9 +141,16 @@ function Balances({
   params,
   update,
   version,
+  flash,
+  onFlash,
   onAdjust,
   onChange,
-}: ListProps & { onAdjust: (row: StockRow) => void; onChange: () => void }) {
+}: ListProps & {
+  flash: string | null
+  onFlash: (id: string) => void
+  onAdjust: (row: StockRow) => void
+  onChange: () => void
+}) {
   const search = params.get('busca') ?? ''
   const lowOnly = params.get('baixo') === '1'
   const page = Math.max(1, Number(params.get('pagina')) || 1)
@@ -160,6 +177,8 @@ function Balances({
         items: data.items.map((r) => (r.variantId === row.variantId ? { ...r, minStock: res.minStock, lowStock: res.lowStock } : r)),
       })
     }
+    toast('Estoque mínimo atualizado')
+    onFlash(row.variantId)
     if (res.lowStock !== row.lowStock) onChange()
   }
 
@@ -173,16 +192,15 @@ function Balances({
           <span className="sr-only">Buscar no estoque</span>
           <input type="search" placeholder="Buscar por produto ou SKU" value={typed} onChange={(e) => onType(e.target.value)} />
         </label>
-        <div className="toggle-chips">
-          <button
-            type="button"
-            className="toggle-chip"
-            aria-pressed={lowOnly}
-            onClick={() => update({ baixo: lowOnly ? '' : '1', pagina: '' })}
-          >
-            Só estoque baixo
-          </button>
-        </div>
+        <Segmented
+          label="Filtrar saldos"
+          options={[
+            { value: 'todos', label: 'Todos' },
+            { value: 'baixo', label: 'Estoque baixo' },
+          ]}
+          value={lowOnly ? 'baixo' : 'todos'}
+          onChange={(v) => update({ baixo: v === 'baixo' ? '1' : '', pagina: '' })}
+        />
       </div>
 
       {error ? (
@@ -208,7 +226,7 @@ function Balances({
                 : 'O estoque aparece aqui assim que você cadastrar produtos.'}
           </p>
           {!filtered && (
-            <Link to="/produtos/novo" className="btn btn-primary btn-sm">
+            <Link viewTransition to="/produtos/novo" className="btn btn-primary btn-sm">
               Cadastrar produto
             </Link>
           )}
@@ -231,7 +249,7 @@ function Balances({
               </thead>
               <tbody>
                 {data.items.map((r, i) => (
-                  <tr key={r.variantId} style={stagger(i)} data-low={r.lowStock || undefined}>
+                  <tr key={r.variantId} style={stagger(i)} data-low={r.lowStock || undefined} data-flash={flash === r.variantId || undefined}>
                     <td>
                       <span className="cell-product">
                         {r.cover ? (
@@ -242,7 +260,7 @@ function Balances({
                           </span>
                         )}
                         <span>
-                          <Link to={`/produtos/${r.productId}`}>
+                          <Link viewTransition to={`/produtos/${r.productId}`}>
                             <strong>{r.productName}</strong>
                           </Link>
                           <small>
@@ -432,7 +450,7 @@ const typeOptions: { value: AdjustType; label: string; hint: string }[] = [
   { value: 'set', label: 'Contagem', hint: 'Você contou o físico e quer corrigir o saldo.' },
 ]
 
-function AdjustDialog({ row, onClose, onDone }: { row: StockRow; onClose: () => void; onDone: () => void }) {
+function AdjustDialog({ row, onClose, onDone }: { row: StockRow; onClose: () => void; onDone: (variantId: string) => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   const [current, setCurrent] = useState(row)
@@ -442,7 +460,6 @@ function AdjustDialog({ row, onClose, onDone }: { row: StockRow; onClose: () => 
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [done, setDone] = useState('')
   const [historyVersion, setHistoryVersion] = useState(0)
 
   const history = useLoad<Page<Movement>>(
@@ -473,7 +490,6 @@ function AdjustDialog({ row, onClose, onDone }: { row: StockRow; onClose: () => 
     setType(t)
     setReason(reasonsFor[t][0]!)
     setError('')
-    setDone('')
   }
 
   async function onSubmit(e: FormEvent) {
@@ -485,11 +501,11 @@ function AdjustDialog({ row, onClose, onDone }: { row: StockRow; onClose: () => 
     try {
       const res = await adjustStock({ variantId: row.variantId, type, quantity: qty, reason, note: note.trim() })
       setCurrent((c) => ({ ...c, ...res }))
-      setDone(`Saldo atualizado: ${res.stock} no físico, ${res.available} disponível(is).`)
+      toast(`Estoque ajustado: ${res.available} disponível(is)`)
       setQuantity('')
       setNote('')
       setHistoryVersion((v) => v + 1)
-      onDone()
+      onDone(row.variantId)
     } catch (err) {
       setError(err instanceof ApiError ? (err.fields.quantity ? `${err.message}` : err.message) : 'Não foi possível ajustar agora.')
     } finally {
@@ -534,26 +550,9 @@ function AdjustDialog({ row, onClose, onDone }: { row: StockRow; onClose: () => 
             {error}
           </div>
         )}
-        {done && (
-          <span className="form-ok" role="status">
-            <Icon name="check" size={16} strokeWidth={2.6} /> {done}
-          </span>
-        )}
         <div className="field">
           <span className="field-label">Tipo</span>
-          <div className="toggle-chips" role="group" aria-label="Tipo de ajuste">
-            {typeOptions.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                className="toggle-chip"
-                aria-pressed={type === t.value}
-                onClick={() => pickType(t.value)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Segmented label="Tipo de ajuste" options={typeOptions} value={type} onChange={pickType} />
           <span className="field-hint">{typeOptions.find((t) => t.value === type)?.hint}</span>
         </div>
         <div className="form-row">
@@ -568,7 +567,6 @@ function AdjustDialog({ row, onClose, onDone }: { row: StockRow; onClose: () => 
                 onChange={(e) => {
                   setQuantity(e.target.value.replace(/\D/g, '').slice(0, 7))
                   setError('')
-                  setDone('')
                 }}
               />
             </div>

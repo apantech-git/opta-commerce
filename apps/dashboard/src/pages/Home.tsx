@@ -52,7 +52,7 @@ export function Home() {
           >
             Ver minha loja <Icon name="arrow" size={16} strokeWidth={2} className="i-arrow" />
           </a>
-          <Link className="btn btn-primary" to="/pedidos">
+          <Link viewTransition className="btn btn-primary" to="/pedidos">
             Separar pedidos
           </Link>
         </div>
@@ -121,7 +121,7 @@ export function Home() {
           <p style={{ fontSize: 14, color: 'var(--ink-2)' }}>
             Vincule as redes da loja para ver seguidores, alcance e posts recentes aqui no painel.
           </p>
-          <Link to="/redes-sociais" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>
+          <Link viewTransition to="/redes-sociais" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>
             Vincular redes
           </Link>
           <span className="card-note">Chega na fase 2</span>
@@ -208,7 +208,7 @@ function SalesChart({ now }: { now: Date }) {
           ))}
         </div>
         <div className="chart-plot">
-          <div className="bars" role="img" aria-label={`Gráfico de ${isRevenue ? 'receita' : 'pedidos'} por dia`}>
+          <div className="bars" key={mode} role="img" aria-label={`Gráfico de ${isRevenue ? 'receita' : 'pedidos'} por dia`}>
             {dailySales.map((d, i) => {
               const v = isRevenue ? d.cents : d.orders
               return (
@@ -332,7 +332,7 @@ function RecentOrders() {
     <section className="card reveal" style={stagger(8)}>
       <div className="card-head" style={{ alignItems: 'center' }}>
         <h2>Últimos pedidos</h2>
-        <Link to="/pedidos" className="btn btn-ghost btn-sm">
+        <Link viewTransition to="/pedidos" className="btn btn-ghost btn-sm">
           Ver todos
         </Link>
       </div>
@@ -398,7 +398,7 @@ function LowStock() {
           )
         })}
       </div>
-      <Link to="/estoque" className="link" style={{ alignSelf: 'flex-start' }}>
+      <Link viewTransition to="/estoque" className="link" style={{ alignSelf: 'flex-start' }}>
         Ajustar estoque
       </Link>
     </section>

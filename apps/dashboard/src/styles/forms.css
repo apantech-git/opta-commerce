@@ -601,3 +601,26 @@
 .sheet .form-ok {
   margin-right: 0;
 }
+
+/* Seletor com indicador deslizante (components/Segmented.tsx) */
+.segmented button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.segmented button:hover:not([aria-pressed='true'], [aria-selected='true']) {
+  color: var(--ink);
+}
+
+.segmented button[aria-selected='true'] {
+  color: var(--accent-ink);
+}
+
+.segmented[data-empty] .segmented-thumb {
+  opacity: 0;
+}
+
+.segmented button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}

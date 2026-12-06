@@ -1,6 +1,7 @@
 import { type DragEvent, type FormEvent, useEffect, useId, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Icon } from '../components/Icon.tsx'
+import { Segmented } from '../components/Segmented.tsx'
 import { ApiError } from '../lib/api.ts'
 import {
   archiveProduct,
@@ -19,6 +20,7 @@ import {
 } from '../lib/catalog.ts'
 import { centsToInput, parseBRL } from '../lib/money.ts'
 import { stagger } from '../lib/motion.ts'
+import { toast } from '../lib/toast.ts'
 
 const MAX_IMAGES = 12
 const MAX_OPTIONS = 3
@@ -224,6 +226,7 @@ export function ProductEdit() {
       const c = await createCategory(n)
       setCategories((all) => [...all, c])
       setCategoryIds((ids) => [...ids, c.id])
+      toast(`Categoria "${c.name}" criada`)
       setNewCategory('')
       touch()
     } catch (err) {
@@ -302,6 +305,7 @@ export function ProductEdit() {
       const p = isNew ? await createProduct(payload) : await updateProduct(id, payload)
       fill(p)
       setSaved(true)
+      toast(isNew ? 'Produto cadastrado' : 'Alterações salvas')
       if (isNew) navigate(`/produtos/${p.id}`, { replace: true, state: { saved: true } })
     } catch (err) {
       if (err instanceof ApiError) describeApiError(err)
@@ -316,7 +320,8 @@ export function ProductEdit() {
     if (!id || !window.confirm('Arquivar este produto? Ele sai da loja, mas o histórico fica guardado.')) return
     try {
       await archiveProduct(id)
-      navigate('/produtos')
+      toast('Produto arquivado')
+      navigate('/produtos', { viewTransition: true })
     } catch (err) {
       setErrors({ form: err instanceof ApiError ? err.message : 'Não foi possível arquivar.' })
     }
@@ -330,7 +335,7 @@ export function ProductEdit() {
         </span>
         <h2>Produto não encontrado</h2>
         <p>{loadError}</p>
-        <Link to="/produtos" className="btn btn-ghost btn-sm">
+        <Link viewTransition to="/produtos" className="btn btn-ghost btn-sm">
           Voltar aos produtos
         </Link>
       </section>
@@ -350,7 +355,7 @@ export function ProductEdit() {
     <form onSubmit={onSubmit} noValidate>
       <div className="page-head reveal" style={stagger(0)}>
         <div>
-          <Link to="/produtos" className="link" style={{ fontSize: 14 }}>
+          <Link viewTransition to="/produtos" className="link" style={{ fontSize: 14 }}>
             ← Produtos
           </Link>
           <h1>{isNew ? 'Novo produto' : loaded?.name}</h1>
@@ -703,27 +708,18 @@ export function ProductEdit() {
               <h2>Situação</h2>
             </div>
             <div className="form-stack">
-              <div className="toggle-chips" role="group" aria-label="Situação do produto">
-                {(['active', 'draft'] as const).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className="toggle-chip"
-                    aria-pressed={status === s}
-                    onClick={() => {
-                      setStatus(s)
-                      touch()
-                    }}
-                  >
-                    {statusLabel[s]}
-                  </button>
-                ))}
-                {status === 'archived' && (
-                  <span className="toggle-chip" aria-pressed="true">
-                    {statusLabel.archived}
-                  </span>
-                )}
-              </div>
+              <Segmented<ProductStatus>
+                label="Situação do produto"
+                options={[
+                  { value: 'active', label: statusLabel.active },
+                  { value: 'draft', label: statusLabel.draft },
+                ]}
+                value={status}
+                onChange={(s) => {
+                  setStatus(s)
+                  touch()
+                }}
+              />
               <span className="field-hint">
                 {status === 'active'
                   ? 'Aparece na loja e pode ser comprado.'

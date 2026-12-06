@@ -37,19 +37,20 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           type="button"
           className="icon-btn theme-btn"
           aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+          data-tip={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
           onClick={toggle}
         >
           <Icon name="sun" className="sun" />
           <Icon name="moon" className="moon" />
         </button>
-        <button type="button" className="icon-btn bell" aria-label="Notificações (há novas)">
+        <button type="button" className="icon-btn bell" aria-label="Notificações (há novas)" data-tip="Notificações">
           <Icon name="bell" />
           <span className="dot" aria-hidden="true" />
         </button>
-        <button type="button" className="icon-btn hide-sm" aria-label="Ajuda">
+        <button type="button" className="icon-btn hide-sm" aria-label="Ajuda" data-tip="Ajuda">
           <Icon name="help" />
         </button>
-        <Link to="/produtos/novo" className="btn btn-primary" aria-label="Novo produto">
+        <Link viewTransition to="/produtos/novo" className="btn btn-primary" aria-label="Novo produto">
           <Icon name="plus" size={16} strokeWidth={2.2} className="i-plus" />
           <span className="hide-sm">Novo produto</span>
         </Link>

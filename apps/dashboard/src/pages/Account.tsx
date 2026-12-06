@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon.tsx'
 import { ApiError } from '../lib/api.ts'
 import { changePassword, roleLabel, updateName, useSession } from '../lib/auth.ts'
 import { stagger } from '../lib/motion.ts'
+import { toast } from '../lib/toast.ts'
 
 /** Minha conta: nome e troca de senha. */
 export function Account() {
@@ -43,6 +44,7 @@ function ProfileCard({ name, email }: { name: string; email: string }) {
     try {
       await updateName(value.trim())
       setStatus('saved')
+      toast('Nome atualizado')
     } catch (err) {
       setStatus('idle')
       setError(err instanceof ApiError ? (err.fields.name ?? err.message) : 'Não foi possível salvar agora.')
@@ -85,11 +87,6 @@ function ProfileCard({ name, email }: { name: string; email: string }) {
           <span className="field-hint">Para trocar o e-mail, fale com o suporte da Apantech.</span>
         </div>
         <div className="form-actions">
-          {status === 'saved' && (
-            <span className="form-ok" role="status">
-              <Icon name="check" size={16} strokeWidth={2.6} /> Salvo
-            </span>
-          )}
           <button
             type="submit"
             className="btn btn-primary btn-sm"
@@ -132,6 +129,7 @@ function PasswordCard() {
       await changePassword(current, next)
       form.reset()
       setStatus('saved')
+      toast('Senha trocada')
     } catch (err) {
       setStatus('idle')
       if (err instanceof ApiError) {
@@ -193,11 +191,6 @@ function PasswordCard() {
           Mostrar senhas
         </label>
         <div className="form-actions">
-          {status === 'saved' && (
-            <span className="form-ok" role="status">
-              <Icon name="check" size={16} strokeWidth={2.6} /> Senha trocada
-            </span>
-          )}
           <button type="submit" className="btn btn-primary btn-sm" disabled={status === 'saving'}>
             {status === 'saving' ? 'Trocando…' : 'Trocar senha'}
           </button>

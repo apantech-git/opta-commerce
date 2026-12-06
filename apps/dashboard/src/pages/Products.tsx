@@ -2,6 +2,7 @@ import { formatBRL } from '@opta/shared'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon.tsx'
+import { Segmented } from '../components/Segmented.tsx'
 import { ApiError } from '../lib/api.ts'
 import { listProducts, type Page, type ProductRow, type ProductStatus, statusLabel } from '../lib/catalog.ts'
 import { stagger } from '../lib/motion.ts'
@@ -84,7 +85,7 @@ export function Products() {
           </p>
         </div>
         <div className="page-head-actions">
-          <Link className="btn btn-primary" to="/produtos/novo">
+          <Link viewTransition className="btn btn-primary" to="/produtos/novo">
             <Icon name="plus" size={16} strokeWidth={2.2} /> Novo produto
           </Link>
         </div>
@@ -102,19 +103,12 @@ export function Products() {
               onChange={(e) => onType(e.target.value)}
             />
           </label>
-          <div className="toggle-chips" role="group" aria-label="Filtrar por situação">
-            {filters.map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                className="toggle-chip"
-                aria-pressed={status === f.value}
-                onClick={() => update({ status: f.value, pagina: '' })}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Filtrar por situação"
+            options={filters}
+            value={status}
+            onChange={(v) => update({ status: v, pagina: '' })}
+          />
         </div>
 
         {error ? (
@@ -138,7 +132,7 @@ export function Products() {
                 : 'Cadastre o primeiro produto com fotos, preço e variações.'}
             </p>
             {!filtered && (
-              <Link to="/produtos/novo" className="btn btn-primary btn-sm">
+              <Link viewTransition to="/produtos/novo" className="btn btn-primary btn-sm">
                 Cadastrar produto
               </Link>
             )}
@@ -161,7 +155,7 @@ export function Products() {
                       key={p.id}
                       className="clickable"
                       style={stagger(i)}
-                      onClick={() => navigate(`/produtos/${p.id}`)}
+                      onClick={() => navigate(`/produtos/${p.id}`, { viewTransition: true })}
                     >
                       <td>
                         <span className="cell-product">
@@ -173,7 +167,7 @@ export function Products() {
                             </span>
                           )}
                           <span>
-                            <Link to={`/produtos/${p.id}`} onClick={(e) => e.stopPropagation()}>
+                            <Link viewTransition to={`/produtos/${p.id}`} onClick={(e) => e.stopPropagation()}>
                               <strong>{p.name}</strong>
                             </Link>
                             <small>
