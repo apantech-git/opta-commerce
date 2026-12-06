@@ -21,3 +21,6 @@ Thumbs.db
 *.log
 infra/api.env
 infra/secrets/
+
+# fotos enviadas localmente (na VPS ficam num volume)
+apps/api/storage/

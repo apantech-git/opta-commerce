@@ -29,3 +29,14 @@ if [ ! -f api.env ]; then
   chmod 600 api.env
   echo "api.env criado (preencha as chaves Asaas e Melhor Envio)"
 fi
+
+# Chave que assina os tokens de acesso da API (também para api.env que já existia).
+if ! grep -qE '^JWT_SECRET=.{32,}' api.env; then
+  JWT="$(openssl rand -base64 48 | tr -d '\n')"
+  if grep -q '^JWT_SECRET=' api.env; then
+    sed -i "s|^JWT_SECRET=.*|JWT_SECRET=${JWT}|" api.env
+  else
+    printf '\nJWT_SECRET=%s\n' "$JWT" >> api.env
+  fi
+  echo "JWT_SECRET gerado em api.env"
+fi

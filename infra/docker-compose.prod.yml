@@ -37,6 +37,10 @@ services:
       MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/opta?replicaSet=rs0&authSource=admin
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       CORS_ORIGINS: https://${PLATFORM_DOMAIN},https://${STORE_DOMAIN}
+      PUBLIC_URL: https://${PLATFORM_DOMAIN}
+      UPLOADS_DIR: /app/storage/uploads
+    volumes:
+      - uploads:/app/storage/uploads
     depends_on:
       mongo:
         condition: service_healthy
@@ -86,3 +90,4 @@ volumes:
   caddy-config:
   mongo-data:
   redis-data:
+  uploads:

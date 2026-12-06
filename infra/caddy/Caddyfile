@@ -11,6 +11,10 @@
 	handle /v1/* {
 		reverse_proxy api:3333
 	}
+	# Fotos dos produtos (servidas pela API a partir do volume de uploads)
+	handle /uploads/* {
+		reverse_proxy api:3333
+	}
 	handle /health {
 		reverse_proxy api:3333
 	}

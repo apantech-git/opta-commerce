@@ -7,6 +7,9 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
-    include: ['**/*.spec.ts'],
+    include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
+    // Os testes de integração sobem a API contra o Mongo local (pnpm db:up).
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
   },
 });
