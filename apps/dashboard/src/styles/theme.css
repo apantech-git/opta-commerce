@@ -1,0 +1,61 @@
+/*
+ * Tema do Opta Dashboard: papel e tinta, em claro e escuro.
+ * As cores da marca ainda serão definidas; por enquanto o acento é o próprio preto/branco.
+ */
+:root {
+  --font: 'Urbanist Variable', 'Urbanist', system-ui, 'Segoe UI', sans-serif;
+
+  /* Movimento */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 160ms;
+  --t-med: 320ms;
+  --t-slow: 650ms;
+
+  /* Forma */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 24px;
+  --sidebar-w: 256px;
+
+  color-scheme: light;
+  --bg: #e6e5e0;
+  --frame: #f3f2ef;
+  --card: #ffffff;
+  --card-2: #f6f5f2;
+  --soft: #ebeae6;
+  --ink: #151513;
+  --ink-2: #2e2e2a;
+  --muted: #64635c;
+  --line: rgb(21 21 19 / 0.08);
+  --line-2: rgb(21 21 19 / 0.16);
+  --accent: #151513;
+  --accent-hi: #34342f;
+  --accent-ink: #fafaf8;
+  --bar-2: #c9c8c2;
+  --shadow-sm: 0 1px 2px rgb(21 21 19 / 0.04), 0 1px 1px rgb(21 21 19 / 0.03);
+  --shadow-md: 0 12px 28px -12px rgb(21 21 19 / 0.18), 0 2px 6px rgb(21 21 19 / 0.05);
+  --focus: 0 0 0 3px rgb(21 21 19 / 0.18);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0a09;
+  --frame: #131312;
+  --card: #1a1a18;
+  --card-2: #20201e;
+  --soft: #272725;
+  --ink: #ededea;
+  --ink-2: #d0d0cb;
+  --muted: #a3a29b;
+  --line: rgb(237 237 234 / 0.08);
+  --line-2: rgb(237 237 234 / 0.16);
+  --accent: #ededea;
+  --accent-hi: #c9c9c5;
+  --accent-ink: #141413;
+  --bar-2: #4a4a46;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 16px 32px -14px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.3);
+  --focus: 0 0 0 3px rgb(237 237 234 / 0.22);
+}

@@ -1,0 +1,58 @@
+import { useEffect, useRef } from 'react'
+import { useTheme } from '../lib/theme.ts'
+import { Icon } from './Icon.tsx'
+
+export function Topbar({ onMenu }: { onMenu: () => void }) {
+  const { theme, toggle } = useTheme()
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  // Atalho "/" foca a busca, como em boa parte dos painéis.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      if (e.key !== '/' || target.closest('input, textarea, [contenteditable]')) return
+      e.preventDefault()
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <header className="topbar">
+      <button type="button" className="icon-btn menu-btn" aria-label="Abrir menu" onClick={onMenu}>
+        <Icon name="menu" />
+      </button>
+
+      <label className="search">
+        <Icon name="search" size={17} strokeWidth={2} />
+        <span className="sr-only">Buscar</span>
+        <input ref={searchRef} type="search" placeholder="Buscar pedidos, produtos ou clientes" />
+        <kbd>/</kbd>
+      </label>
+
+      <div className="topbar-actions">
+        <button
+          type="button"
+          className="icon-btn theme-btn"
+          aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+          onClick={toggle}
+        >
+          <Icon name="sun" className="sun" />
+          <Icon name="moon" className="moon" />
+        </button>
+        <button type="button" className="icon-btn bell" aria-label="Notificações (há novas)">
+          <Icon name="bell" />
+          <span className="dot" aria-hidden="true" />
+        </button>
+        <button type="button" className="icon-btn hide-sm" aria-label="Ajuda">
+          <Icon name="help" />
+        </button>
+        <button type="button" className="btn btn-primary" aria-label="Novo produto">
+          <Icon name="plus" size={16} strokeWidth={2.2} className="i-plus" />
+          <span className="hide-sm">Novo produto</span>
+        </button>
+      </div>
+    </header>
+  )
+}
