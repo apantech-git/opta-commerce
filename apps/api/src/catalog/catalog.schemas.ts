@@ -85,7 +85,7 @@ export type Variant = InferSchemaType<typeof VariantSchema> & { _id: Types.Objec
 export const VARIANT_MODEL = 'Variant';
 
 // ---------- Movimentação de estoque (histórico e auditoria) ----------
-export const MOVEMENT_TYPES = ['initial', 'in', 'out', 'set', 'sale', 'reserve', 'release'] as const;
+export const MOVEMENT_TYPES = ['initial', 'in', 'out', 'set', 'sale', 'reserve', 'release', 'cancel'] as const;
 export const MOVEMENT_REASONS = ['compra', 'perda', 'devolucao', 'inventario', 'outro'] as const;
 
 export const StockMovementSchema = new Schema(

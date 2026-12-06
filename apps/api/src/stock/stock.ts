@@ -191,6 +191,58 @@ export class StockService {
     return toVariantDto(result!);
   }
 
+  /**
+   * Números do topo do estoque: unidades, valor de venda parado, variações
+   * com estoque baixo e esgotadas (só produtos não arquivados).
+   */
+  async summary(storeId: string) {
+    const sid = oid(storeId);
+    const [res] = await this.variants.aggregate<{
+      variants: number;
+      units: number;
+      reserved: number;
+      valueCents: number;
+      low: number;
+      out: number;
+    }>([
+      { $match: { storeId: sid, active: true } },
+      {
+        $lookup: {
+          from: 'products',
+          let: { pid: '$productId' },
+          pipeline: [
+            { $match: { $expr: { $and: [{ $eq: ['$_id', '$$pid'] }, { $eq: ['$storeId', sid] }] } } },
+            { $project: { status: 1 } },
+          ],
+          as: 'p',
+        },
+      },
+      { $unwind: '$p' },
+      { $match: { 'p.status': { $ne: 'archived' } } },
+      { $set: { available: { $subtract: ['$stock', '$reserved'] } } },
+      {
+        $group: {
+          _id: null,
+          variants: { $sum: 1 },
+          units: { $sum: '$stock' },
+          reserved: { $sum: '$reserved' },
+          valueCents: { $sum: { $multiply: ['$available', '$priceCents'] } },
+          out: { $sum: { $cond: [{ $lte: ['$available', 0] }, 1, 0] } },
+          low: {
+            $sum: {
+              $cond: [
+                { $and: [{ $gt: ['$minStock', 0] }, { $gt: ['$available', 0] }, { $lte: ['$available', '$minStock'] }] },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]);
+    return res ? { variants: res.variants, units: res.units, reserved: res.reserved, valueCents: res.valueCents, low: res.low, out: res.out } : { variants: 0, units: 0, reserved: 0, valueCents: 0, low: 0, out: 0 };
+  }
+
   async setMinStock(storeId: string, variantId: string, minStock: number) {
     const v = await this.variants
       .findOneAndUpdate({ storeId, _id: variantId }, { $set: { minStock } }, { returnDocument: 'after' })
@@ -253,6 +305,12 @@ export class StockController {
   @Can(StorePolicy, 'operate')
   list(@CurrentUser() user: AuthUser, @Query({ schema: listQuery }) q: z.infer<typeof listQuery>) {
     return this.stock.list(user.storeId, q);
+  }
+
+  @Get('summary')
+  @Can(StorePolicy, 'operate')
+  summary(@CurrentUser() user: AuthUser) {
+    return this.stock.summary(user.storeId);
   }
 
   @Post('adjustments')

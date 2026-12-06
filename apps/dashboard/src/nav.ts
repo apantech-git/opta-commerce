@@ -12,13 +12,7 @@ export type NavItem = {
 
 export const nav: NavItem[] = [
   { to: '/', label: 'Início', icon: 'home' },
-  {
-    to: '/pedidos',
-    label: 'Pedidos',
-    icon: 'bag',
-    badge: '7',
-    soon: 'Os pedidos chegam na semana 3, junto com o checkout Pix e cartão.',
-  },
+  { to: '/pedidos', label: 'Pedidos', icon: 'bag' },
   {
     to: '/produtos',
     label: 'Produtos',
@@ -29,12 +23,7 @@ export const nav: NavItem[] = [
     label: 'Estoque',
     icon: 'box',
   },
-  {
-    to: '/clientes',
-    label: 'Clientes',
-    icon: 'users',
-    soon: 'A lista de clientes nasce dos pedidos, na semana 3.',
-  },
+  { to: '/clientes', label: 'Clientes', icon: 'users' },
   {
     to: '/aparencia',
     label: 'Aparência da loja',

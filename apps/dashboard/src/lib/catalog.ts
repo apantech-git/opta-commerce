@@ -82,8 +82,8 @@ export type ProductPayload = {
   variants: VariantPayload[]
 }
 
-export const listProducts = (q: { page: number; search?: string; status?: ProductStatus }) => {
-  const p = new URLSearchParams({ page: String(q.page), limit: '20' })
+export const listProducts = (q: { page: number; search?: string; status?: ProductStatus; limit?: number }) => {
+  const p = new URLSearchParams({ page: String(q.page), limit: String(q.limit ?? 20) })
   if (q.search) p.set('search', q.search)
   if (q.status) p.set('status', q.status)
   return api<Page<ProductRow>>(`/products?${p}`)

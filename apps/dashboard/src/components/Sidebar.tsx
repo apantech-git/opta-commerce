@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { initials, logout, roleShort, storeUrl, useSession } from '../lib/auth.ts'
 import { stagger } from '../lib/motion.ts'
+import { useOrderSummary } from '../lib/orders.ts'
 import { nav } from '../nav.ts'
 import { Icon } from './Icon.tsx'
 
@@ -13,6 +14,8 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const session = useSession()
+  // Pedidos pagos esperando separação ou envio; recarrega a cada troca de página.
+  const orders = useOrderSummary(pathname)
   const host = session ? new URL(storeUrl(session.store.slug)).host : ''
 
   async function onLogout() {
@@ -62,7 +65,9 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
             style={{ top: pill.top, bottom: pill.bottom }}
           />
         )}
-        {nav.map((item, i) => (
+        {nav.map((item, i) => {
+          const badge = item.to === '/pedidos' ? (orders?.toShip ? String(orders.toShip) : undefined) : item.badge
+          return (
           <NavLink
             key={item.to}
             to={item.to}
@@ -74,14 +79,15 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           >
             <Icon name={item.icon} />
             <span className="label">{item.label}</span>
-            {item.badge && (
-              <span className="nav-badge" aria-label={`${item.badge} pendentes`}>
-                {item.badge}
+            {badge && (
+              <span className="nav-badge" aria-label={`${badge} para enviar`}>
+                {badge}
               </span>
             )}
             {item.tag && <span className="nav-tag">{item.tag}</span>}
           </NavLink>
-        ))}
+          )
+        })}
       </nav>
 
       <div className="sidebar-foot">

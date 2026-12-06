@@ -12,15 +12,18 @@ export function Segmented<T extends string>({
   onChange,
   label,
   role = 'group',
+  scroll = false,
 }: {
   options: Option<T>[]
   value: T
   onChange: (value: T) => void
   label: string
   role?: 'group' | 'tablist'
+  /** Muitas opções: em tela estreita, rola de lado em vez de espremer. */
+  scroll?: boolean
 }) {
   const k = options.findIndex((o) => o.value === value)
-  return (
+  const control = (
     <div
       className="segmented"
       role={role}
@@ -43,4 +46,5 @@ export function Segmented<T extends string>({
       ))}
     </div>
   )
+  return scroll ? <div className="segmented-scroll">{control}</div> : control
 }

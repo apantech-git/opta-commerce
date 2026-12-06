@@ -1,6 +1,6 @@
 import { formatBRL } from '@opta/shared'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { ApiError } from '../lib/api.ts'
@@ -24,7 +24,6 @@ const price = (r: ProductRow['priceRange']) =>
   r.minCents === r.maxCents ? formatBRL(r.minCents) : `${formatBRL(r.minCents)} a ${formatBRL(r.maxCents)}`
 
 export function Products() {
-  const navigate = useNavigate()
   // Busca, filtro e página ficam na URL: voltar da edição mantém a lista como estava.
   const [params, setParams] = useSearchParams()
   const search = params.get('busca') ?? ''
@@ -58,7 +57,7 @@ export function Products() {
 
   useEffect(() => {
     let alive = true
-    listProducts({ page, search: search || undefined, status: status || undefined })
+    listProducts({ page, limit: 24, search: search || undefined, status: status || undefined })
       .then((res) => alive && setResult({ query, data: res }))
       .catch(
         (err) =>
@@ -84,11 +83,6 @@ export function Products() {
               : 'Carregando…'}
           </p>
         </div>
-        <div className="page-head-actions">
-          <Link viewTransition className="btn btn-primary" to="/produtos/novo">
-            <Icon name="plus" size={16} strokeWidth={2.2} /> Novo produto
-          </Link>
-        </div>
       </div>
 
       <section className="card reveal" style={stagger(1)}>
@@ -104,6 +98,7 @@ export function Products() {
             />
           </label>
           <Segmented
+            scroll
             label="Filtrar por situação"
             options={filters}
             value={status}
@@ -139,56 +134,47 @@ export function Products() {
           </div>
         ) : (
           <>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Produto</th>
-                    <th>Situação</th>
-                    <th className="right">Preço</th>
-                    <th className="right">Estoque</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.items.map((p, i) => (
-                    <tr
-                      key={p.id}
-                      className="clickable"
-                      style={stagger(i)}
-                      onClick={() => navigate(`/produtos/${p.id}`, { viewTransition: true })}
-                    >
-                      <td>
-                        <span className="cell-product">
-                          {p.cover ? (
-                            <img src={p.cover} alt="" loading="lazy" />
-                          ) : (
-                            <span className="no-img">
-                              <Icon name="tag" size={18} />
-                            </span>
-                          )}
-                          <span>
-                            <Link viewTransition to={`/produtos/${p.id}`} onClick={(e) => e.stopPropagation()}>
-                              <strong>{p.name}</strong>
-                            </Link>
-                            <small>
-                              {p.variantsCount} {p.variantsCount === 1 ? 'variação' : 'variações'}
-                            </small>
-                          </span>
+            <ul className="showcase">
+              {page === 1 && !filtered && (
+                <li className="showcase-new reveal" style={stagger(0)}>
+                  <Link viewTransition to="/produtos/novo">
+                    <span className="empty-icon">
+                      <Icon name="plus" size={24} strokeWidth={2} />
+                    </span>
+                    <strong>Novo produto</strong>
+                    <small>Fotos, preço e variações</small>
+                  </Link>
+                </li>
+              )}
+              {data.items.map((p, i) => (
+                <li key={p.id} className="reveal" style={stagger(i + 1)}>
+                  <Link viewTransition to={`/produtos/${p.id}`} className="product-card" data-archived={p.status === 'archived' || undefined}>
+                    <span className="product-photo">
+                      {p.cover ? (
+                        <img src={p.cover} alt="" loading="lazy" />
+                      ) : (
+                        <span className="no-photo">
+                          <Icon name="tag" size={26} />
+                          Sem foto
                         </span>
-                      </td>
-                      <td>
-                        <span className={statusChip[p.status]}>{statusLabel[p.status]}</span>
-                      </td>
-                      <td className="right num">{p.variantsCount ? price(p.priceRange) : '—'}</td>
-                      <td className="right num">
-                        {p.lowStock && <span className="chip chip-soft" style={{ marginRight: 8 }}>baixo</span>}
-                        {p.stockTotal}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      )}
+                      <span className={`${statusChip[p.status]} product-status`}>{statusLabel[p.status]}</span>
+                      {p.lowStock && <span className="chip chip-solid product-low">Estoque baixo</span>}
+                    </span>
+                    <span className="product-info">
+                      <strong>{p.name}</strong>
+                      <small>
+                        {p.variantsCount} {p.variantsCount === 1 ? 'variação' : 'variações'}
+                      </small>
+                      <span className="product-foot">
+                        <span className="num product-price">{p.variantsCount ? price(p.priceRange) : '—'}</span>
+                        <span className="num muted">{p.stockTotal} em estoque</span>
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
             {pages > 1 && (
               <div className="pager">
                 <span>

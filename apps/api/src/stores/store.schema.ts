@@ -27,6 +27,8 @@ export const StoreSchema = new Schema(
     whatsapp: String,
     address: { type: AddressSchema, default: undefined },
     status: { type: String, enum: ['draft', 'active', 'suspended'], default: 'draft' },
+    /** Último número de pedido usado (o primeiro pedido é o #1001). */
+    orderSeq: { type: Number, default: 1000 },
   },
   { timestamps: true, collection: 'stores' },
 );

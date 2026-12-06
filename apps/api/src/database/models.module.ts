@@ -12,6 +12,7 @@ import {
   VARIANT_MODEL,
   VariantSchema,
 } from '../catalog/catalog.schemas.js';
+import { CUSTOMER_MODEL, CustomerSchema, ORDER_MODEL, OrderSchema } from '../orders/orders.schemas.js';
 import { MEMBERSHIP_MODEL, MembershipSchema } from '../stores/membership.schema.js';
 import { STORE_MODEL, StoreSchema } from '../stores/store.schema.js';
 import { USER_MODEL, UserSchema } from '../users/user.schema.js';
@@ -25,6 +26,8 @@ const models = MongooseModule.forFeature([
   { name: VARIANT_MODEL, schema: VariantSchema },
   { name: STOCK_MOVEMENT_MODEL, schema: StockMovementSchema },
   { name: IMAGE_MODEL, schema: ImageSchema },
+  { name: CUSTOMER_MODEL, schema: CustomerSchema },
+  { name: ORDER_MODEL, schema: OrderSchema },
 ]);
 
 /** Todos os modelos do Mongoose, disponíveis para qualquer módulo. */

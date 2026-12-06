@@ -17,7 +17,7 @@ export type StockRow = {
   lowStock: boolean
 }
 
-export type MovementType = 'initial' | 'in' | 'out' | 'set' | 'sale' | 'reserve' | 'release'
+export type MovementType = 'initial' | 'in' | 'out' | 'set' | 'sale' | 'reserve' | 'release' | 'cancel'
 export type Reason = 'compra' | 'perda' | 'devolucao' | 'inventario' | 'outro'
 export type AdjustType = 'in' | 'out' | 'set'
 
@@ -45,6 +45,7 @@ export const movementLabel: Record<MovementType, string> = {
   sale: 'Venda',
   reserve: 'Reserva',
   release: 'Reserva liberada',
+  cancel: 'Pedido cancelado',
 }
 
 export const reasonLabel: Record<Reason, string> = {
@@ -82,3 +83,6 @@ export const adjustStock = (body: { variantId: string; type: AdjustType; quantit
 
 export const setMinStock = (variantId: string, minStock: number) =>
   api<AdjustResult>(`/stock/${variantId}`, { method: 'PATCH', body: { minStock } })
+
+export type StockSummary = { variants: number; units: number; reserved: number; valueCents: number; low: number; out: number }
+export const stockSummary = () => api<StockSummary>('/stock/summary')

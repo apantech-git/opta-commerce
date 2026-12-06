@@ -1,65 +1,51 @@
-import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { formatBRL } from '@opta/shared'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Icon } from '../components/Icon.tsx'
+import { Icon, type IconName } from '../components/Icon.tsx'
+import { Pager } from '../components/Pager.tsx'
 import { Segmented } from '../components/Segmented.tsx'
+import { Stat } from '../components/Stat.tsx'
 import { ApiError } from '../lib/api.ts'
 import type { Page } from '../lib/catalog.ts'
 import { stagger } from '../lib/motion.ts'
 import { toast } from '../lib/toast.ts'
+import { useLoad } from '../lib/useLoad.ts'
 import {
   type AdjustType,
   adjustStock,
   listMovements,
   listStock,
   type Movement,
+  type MovementType,
   movementLabel,
   type Reason,
   reasonLabel,
   reasonsFor,
   setMinStock,
+  stockSummary,
   type StockRow,
 } from '../lib/stock.ts'
 
 const intFmt = new Intl.NumberFormat('pt-BR')
 const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-
-/** Resultado de uma carga guardado junto da consulta que o gerou (trocar filtro já mostra "carregando"). */
-type Loaded<T> = { query: string; data?: T; error?: string } | null
-
-function useLoad<T>(query: string, load: () => Promise<T>, fallback: string) {
-  const [result, setResult] = useState<Loaded<T>>(null)
-  const loader = useRef(load)
-  useLayoutEffect(() => {
-    loader.current = load
-  })
-  useEffect(() => {
-    let alive = true
-    loader
-      .current()
-      .then((data) => alive && setResult({ query, data }))
-      .catch((err) => alive && setResult({ query, error: err instanceof ApiError ? err.message : fallback }))
-    return () => {
-      alive = false
-    }
-  }, [query, fallback])
-  const current = result?.query === query ? result : null
-  return { data: current?.data ?? null, error: current?.error ?? '', set: (data: T) => setResult({ query, data }) }
-}
+const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
+const dayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 export function Stock() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('aba') === 'movimentacoes' ? 'movimentacoes' : 'saldos'
   const [version, setVersion] = useState(0)
   const [adjusting, setAdjusting] = useState<StockRow | null>(null)
-  // Linha que acabou de mudar (pisca de leve para o olho achar).
+  // Variação que acabou de mudar (pisca de leve para o olho achar).
   const [flash, setFlash] = useState<string | null>(null)
   function flashRow(id: string) {
     setFlash(id)
     setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600)
   }
 
-  const lowCount = useLoad(`low:${version}`, () => listStock({ page: 1, low: true, limit: 1 }), '')
-  const allCount = useLoad(`all:${version}`, () => listStock({ page: 1, limit: 1 }), '')
+  const summary = useLoad(`summary:${version}`, stockSummary, '')
+  const s = summary.data
+  const lowOnly = params.get('baixo') === '1'
 
   // Trocar de aba usa a mesma transição da navegação (a aba antiga some rápido).
   function update(next: Record<string, string>, viewTransition = false) {
@@ -71,20 +57,13 @@ export function Stock() {
     setParams(p, { replace: true, viewTransition })
   }
 
-  const low = lowCount.data?.total
-  const total = allCount.data?.total
-
   return (
     <>
       <div className="page-head reveal" style={stagger(0)}>
         <div>
           <h1>Estoque</h1>
           <p>
-            {total == null
-              ? 'Carregando…'
-              : `${intFmt.format(total)} ${total === 1 ? 'variação' : 'variações'}${
-                  low ? ` · ${low} com estoque baixo` : ''
-                }`}
+            {s ? `${intFmt.format(s.variants)} ${s.variants === 1 ? 'variação' : 'variações'} à venda` : 'Carregando…'}
           </p>
         </div>
         <div className="page-head-actions">
@@ -92,7 +71,7 @@ export function Stock() {
             role="tablist"
             label="Visão do estoque"
             options={[
-              { value: 'saldos', label: 'Saldos' },
+              { value: 'saldos', label: 'Prateleiras' },
               { value: 'movimentacoes', label: 'Movimentações' },
             ]}
             value={tab}
@@ -103,8 +82,23 @@ export function Stock() {
         </div>
       </div>
 
+      <div className="grid grid-kpi stat-row">
+        <Stat i={1} icon="box" label="Unidades no estoque" value={s?.units ?? null} note={s ? `${intFmt.format(s.reserved)} reservadas em pedidos` : undefined} />
+        <Stat i={2} icon="money" label="Valor à venda" value={s?.valueCents ?? null} format={(v) => formatBRL(Math.round(v))} note="disponível × preço de venda" />
+        <Stat
+          i={3}
+          icon="alert"
+          label="Estoque baixo"
+          value={s?.low ?? null}
+          note={lowOnly ? 'Mostrando só esses · tocar para ver tudo' : 'no mínimo ou abaixo · tocar para filtrar'}
+          active={lowOnly && tab === 'saldos'}
+          onClick={() => update({ aba: '', baixo: lowOnly ? '' : '1', pagina: '' }, true)}
+        />
+        <Stat i={4} icon="x" label="Esgotados" value={s?.out ?? null} note="sem unidade disponível" />
+      </div>
+
       {tab === 'saldos' ? (
-        <Balances
+        <Shelves
           params={params}
           update={update}
           version={version}
@@ -137,7 +131,21 @@ type ListProps = {
   version: number
 }
 
-function Balances({
+type Shelf = { productId: string; productName: string; cover: string | null; rows: StockRow[] }
+
+/** Agrupa as variações por produto, na ordem em que vieram. */
+function toShelves(rows: StockRow[]): Shelf[] {
+  const map = new Map<string, Shelf>()
+  for (const r of rows) {
+    let s = map.get(r.productId)
+    if (!s) map.set(r.productId, (s = { productId: r.productId, productName: r.productName, cover: r.cover, rows: [] }))
+    s.rows.push(r)
+  }
+  return [...map.values()]
+}
+
+/** Prateleiras: um cartão por produto, cada variação com a barra de nível e a marca do mínimo. */
+function Shelves({
   params,
   update,
   version,
@@ -159,7 +167,7 @@ function Balances({
 
   const { data, error, set } = useLoad<Page<StockRow>>(
     JSON.stringify([page, search, lowOnly, version]),
-    () => listStock({ page, search: search || undefined, low: lowOnly }),
+    () => listStock({ page, search: search || undefined, low: lowOnly, limit: 100 }),
     'Não foi possível carregar o estoque.',
   )
 
@@ -183,17 +191,18 @@ function Balances({
   }
 
   const filtered = !!search || lowOnly
+  const shelves = data ? toShelves(data.items) : []
 
   return (
-    <section className="card reveal" style={stagger(1)}>
-      <div className="list-tools">
+    <>
+      <div className="list-tools toolbar reveal" style={stagger(5)}>
         <label className="search">
           <Icon name="search" size={17} strokeWidth={2} />
           <span className="sr-only">Buscar no estoque</span>
           <input type="search" placeholder="Buscar por produto ou SKU" value={typed} onChange={(e) => onType(e.target.value)} />
         </label>
         <Segmented
-          label="Filtrar saldos"
+          label="Filtrar prateleiras"
           options={[
             { value: 'todos', label: 'Todos' },
             { value: 'baixo', label: 'Estoque baixo' },
@@ -212,8 +221,8 @@ function Balances({
         <div className="loading-block">
           <span className="spinner" aria-label="Carregando" />
         </div>
-      ) : data.items.length === 0 ? (
-        <div className="empty">
+      ) : shelves.length === 0 ? (
+        <section className="card empty reveal">
           <span className="empty-icon">
             <Icon name="box" size={26} />
           </span>
@@ -230,69 +239,85 @@ function Balances({
               Cadastrar produto
             </Link>
           )}
-        </div>
+        </section>
       ) : (
         <>
-          <div className="table-wrap">
-            <table className="table stock-table">
-              <thead>
-                <tr>
-                  <th>Produto</th>
-                  <th className="right">Disponível</th>
-                  <th className="right">Reservado</th>
-                  <th className="right">Físico</th>
-                  <th className="right">Mínimo</th>
-                  <th className="right">
-                    <span className="sr-only">Ações</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((r, i) => (
-                  <tr key={r.variantId} style={stagger(i)} data-low={r.lowStock || undefined} data-flash={flash === r.variantId || undefined}>
-                    <td>
-                      <span className="cell-product">
-                        {r.cover ? (
-                          <img src={r.cover} alt="" loading="lazy" />
-                        ) : (
-                          <span className="no-img">
-                            <Icon name="tag" size={18} />
-                          </span>
-                        )}
-                        <span>
-                          <Link viewTransition to={`/produtos/${r.productId}`}>
-                            <strong>{r.productName}</strong>
-                          </Link>
-                          <small>
-                            {r.variantLabel}
-                            {r.sku ? ` · ${r.sku}` : ''}
-                          </small>
-                        </span>
+          <div className="shelves">
+            {shelves.map((shelf, si) => {
+              const scale = Math.max(5, ...shelf.rows.map((r) => Math.max(r.available, r.minStock * 2))) * 1.1
+              const units = shelf.rows.reduce((n, r) => n + r.available, 0)
+              const lowRows = shelf.rows.filter((r) => r.lowStock).length
+              return (
+                <article key={shelf.productId} className="card shelf reveal" style={stagger(si + 6)}>
+                  <header className="shelf-head">
+                    {shelf.cover ? (
+                      <img src={shelf.cover} alt="" loading="lazy" />
+                    ) : (
+                      <span className="no-img">
+                        <Icon name="tag" size={18} />
                       </span>
-                    </td>
-                    <td className="right num">
-                      {r.lowStock && <span className="chip chip-solid" style={{ marginRight: 8 }}>baixo</span>}
-                      <strong className="qty">{intFmt.format(r.available)}</strong>
-                    </td>
-                    <td className="right num muted">{intFmt.format(r.reserved)}</td>
-                    <td className="right num">{intFmt.format(r.stock)}</td>
-                    <td className="right">
-                      <MinStockInput row={r} onSave={saveMin} />
-                    </td>
-                    <td className="right">
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => onAdjust(r)}>
-                        Ajustar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    )}
+                    <div>
+                      <Link viewTransition to={`/produtos/${shelf.productId}`}>
+                        <strong>{shelf.productName}</strong>
+                      </Link>
+                      <small className="num">
+                        {intFmt.format(units)} disponíveis · {shelf.rows.length} {shelf.rows.length === 1 ? 'variação' : 'variações'}
+                      </small>
+                    </div>
+                    {lowRows > 0 && <span className="chip chip-solid">{lowRows} baixo</span>}
+                  </header>
+                  <ul className="shelf-rows">
+                    {shelf.rows.map((r, ri) => (
+                      <li
+                        key={r.variantId}
+                        data-low={r.lowStock || undefined}
+                        data-out={r.available <= 0 || undefined}
+                        data-flash={flash === r.variantId || undefined}
+                      >
+                        <div className="shelf-row-top">
+                          <span className="shelf-label">
+                            {r.variantLabel}
+                            {r.sku && <small>{r.sku}</small>}
+                          </span>
+                          <span className="shelf-qty num">
+                            <strong>{intFmt.format(r.available)}</strong> {r.available <= 0 ? 'esgotado' : 'disp.'}
+                            {r.reserved > 0 && <small> · {r.reserved} reserv.</small>}
+                          </span>
+                        </div>
+                        <div
+                          className="level"
+                          role="meter"
+                          aria-label={`Disponível de ${r.variantLabel}`}
+                          aria-valuenow={r.available}
+                          aria-valuemin={0}
+                          aria-valuemax={Math.round(scale)}
+                          style={stagger(ri, {
+                            '--w': `${Math.min(100, (Math.max(0, r.available) / scale) * 100).toFixed(1)}%`,
+                            '--m': `${Math.min(100, (r.minStock / scale) * 100).toFixed(1)}%`,
+                          })}
+                        >
+                          <i />
+                          {r.minStock > 0 && <b title={`Mínimo ${r.minStock}`} />}
+                        </div>
+                        <div className="shelf-row-foot">
+                          <span className="muted">Mínimo</span>
+                          <MinStockInput row={r} onSave={saveMin} />
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onAdjust(r)}>
+                            Ajustar
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              )
+            })}
           </div>
           <Pager page={page} total={data.total} limit={data.limit} update={update} />
         </>
       )}
-    </section>
+    </>
   )
 }
 
@@ -338,39 +363,122 @@ function MinStockInput({ row, onSave }: { row: StockRow; onSave: (row: StockRow,
   )
 }
 
+const movementIcon: Record<MovementType, IconName> = {
+  initial: 'box',
+  in: 'plus',
+  out: 'minus',
+  set: 'tools',
+  sale: 'bag',
+  reserve: 'lock',
+  release: 'lock',
+  cancel: 'x',
+}
+
+/** "Hoje", "Ontem" ou "quinta-feira, 4 de dezembro". */
+function dayLabel(d: Date, now: Date) {
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const diff = Math.round((day(now) - day(d)) / 86_400_000)
+  if (diff === 0) return 'Hoje'
+  if (diff === 1) return 'Ontem'
+  const s = dayFmt.format(d)
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/** Movimentações como linha do tempo, agrupadas por dia. */
 function Movements({ params, update, version }: ListProps) {
   const page = Math.max(1, Number(params.get('pagina')) || 1)
+  const [now] = useState(() => new Date())
   const { data, error } = useLoad<Page<Movement>>(
     JSON.stringify([page, version]),
-    () => listMovements({ page }),
+    () => listMovements({ page, limit: 40 }),
     'Não foi possível carregar as movimentações.',
   )
 
+  const days: { label: string; items: Movement[] }[] = []
+  for (const m of data?.items ?? []) {
+    const label = dayLabel(new Date(m.at), now)
+    const last = days[days.length - 1]
+    if (last?.label === label) last.items.push(m)
+    else days.push({ label, items: [m] })
+  }
+
+  if (error) {
+    return (
+      <div className="form-alert" role="alert">
+        <Icon name="alert" size={18} />
+        {error}
+      </div>
+    )
+  }
+  if (!data) {
+    return (
+      <div className="loading-block">
+        <span className="spinner" aria-label="Carregando" />
+      </div>
+    )
+  }
+  if (data.items.length === 0) {
+    return (
+      <section className="card empty reveal">
+        <span className="empty-icon">
+          <Icon name="box" size={26} />
+        </span>
+        <h2>Nenhuma movimentação</h2>
+        <p>Entradas, saídas, contagens e vendas aparecem aqui, com quem fez e quando.</p>
+      </section>
+    )
+  }
+
+  let k = 0
   return (
-    <section className="card reveal" style={stagger(1)}>
-      {error ? (
-        <div className="form-alert" role="alert">
-          <Icon name="alert" size={18} />
-          {error}
+    <section className="card feed reveal" style={stagger(5)}>
+      {days.map((d) => (
+        <div key={d.label} className="feed-day">
+          <h3>{d.label}</h3>
+          <ol>
+            {d.items.map((m) => {
+              const note = m.orderId ? '' : m.note
+              return (
+                <li key={m.id} className="feed-item" data-type={m.type} style={stagger(k++)}>
+                  <span className="feed-icon" aria-hidden="true">
+                    <Icon name={movementIcon[m.type]} size={16} strokeWidth={2.2} />
+                  </span>
+                  <div className="feed-body">
+                    <p>
+                      <strong>{movementLabel[m.type]}</strong>
+                      <Link viewTransition to={`/produtos/${m.productId}`} className="feed-product">
+                        {m.productName}
+                      </Link>
+                      <span className="muted">{m.variantLabel}</span>
+                    </p>
+                    <small>
+                      {timeFmt.format(new Date(m.at))}
+                      {m.orderId ? (
+                        <>
+                          {' · '}
+                          <Link viewTransition className="link" to={`/pedidos/${m.orderId}`}>
+                            {m.note || 'Pedido'}
+                          </Link>
+                        </>
+                      ) : m.user?.name ? (
+                        ` · ${m.user.name}`
+                      ) : (
+                        ''
+                      )}
+                      {[m.reason && reasonLabel[m.reason], note].filter(Boolean).map((t) => ` · ${t}`)}
+                    </small>
+                  </div>
+                  <span className="feed-delta num" data-sign={m.delta > 0 ? '+' : m.delta < 0 ? '-' : '0'}>
+                    {m.delta > 0 ? `+${m.delta}` : m.delta}
+                  </span>
+                  <small className="feed-balance num">saldo {intFmt.format(m.balanceAfter)}</small>
+                </li>
+              )
+            })}
+          </ol>
         </div>
-      ) : !data ? (
-        <div className="loading-block">
-          <span className="spinner" aria-label="Carregando" />
-        </div>
-      ) : data.items.length === 0 ? (
-        <div className="empty">
-          <span className="empty-icon">
-            <Icon name="box" size={26} />
-          </span>
-          <h2>Nenhuma movimentação</h2>
-          <p>Entradas, saídas, contagens e vendas aparecem aqui, com quem fez e quando.</p>
-        </div>
-      ) : (
-        <>
-          <MovementTable items={data.items} showProduct />
-          <Pager page={page} total={data.total} limit={data.limit} update={update} />
-        </>
-      )}
+      ))}
+      <Pager page={page} total={data.total} limit={data.limit} update={update} />
     </section>
   )
 }
@@ -406,8 +514,8 @@ function MovementTable({ items, showProduct }: { items: Movement[]; showProduct?
               <td>
                 <span className="cell-person">
                   <span>{movementLabel[m.type]}</span>
-                  {(m.reason || m.note) && (
-                    <small>{[m.reason && reasonLabel[m.reason], m.note].filter(Boolean).join(' · ')}</small>
+                  {(m.reason || (m.note && !(showProduct && m.orderId))) && (
+                    <small>{[m.reason && reasonLabel[m.reason], !(showProduct && m.orderId) && m.note].filter(Boolean).join(' · ')}</small>
                   )}
                 </span>
               </td>
@@ -415,31 +523,21 @@ function MovementTable({ items, showProduct }: { items: Movement[]; showProduct?
                 {m.delta > 0 ? `+${m.delta}` : m.delta}
               </td>
               <td className="right num">{intFmt.format(m.balanceAfter)}</td>
-              {showProduct && <td className="muted">{m.user?.name || (m.orderId ? 'Pedido' : '—')}</td>}
+              {showProduct && (
+                <td className="muted">
+                  {m.orderId ? (
+                    <Link viewTransition className="link" to={`/pedidos/${m.orderId}`}>
+                      {m.note || 'Pedido'}
+                    </Link>
+                  ) : (
+                    m.user?.name || '—'
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
-  )
-}
-
-function Pager({ page, total, limit, update }: { page: number; total: number; limit: number; update: (n: Record<string, string>) => void }) {
-  const pages = Math.max(1, Math.ceil(total / limit))
-  if (pages <= 1) return null
-  return (
-    <div className="pager">
-      <span>
-        Página {page} de {pages}
-      </span>
-      <div>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => update({ pagina: String(page - 1) })}>
-          Anterior
-        </button>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={page >= pages} onClick={() => update({ pagina: String(page + 1) })}>
-          Próxima
-        </button>
-      </div>
     </div>
   )
 }
