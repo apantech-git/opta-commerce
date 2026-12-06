@@ -18,6 +18,7 @@ import type { AuthUser } from '../common/auth-user.js';
 import { conflict, notFound } from '../common/errors.js';
 import { escapeRegex, objectId, oid, type Page, pageQuery } from '../common/schemas.js';
 import { StorePolicy } from '../common/store.policy.js';
+import { UploadsService } from '../uploads/uploads.service.js';
 import { USER_MODEL, type User } from '../users/user.schema.js';
 
 export const adjustmentSchema = z
@@ -58,6 +59,7 @@ export class StockService {
     @InjectModel(STOCK_MOVEMENT_MODEL) private readonly movements: Model<StockMovement>,
     @InjectModel(USER_MODEL) private readonly users: Model<User>,
     @InjectConnection() private readonly connection: Connection,
+    private readonly uploads: UploadsService,
   ) {}
 
   /** Saldo por variação, com busca por produto ou SKU e filtro de estoque baixo. */
@@ -104,6 +106,7 @@ export class StockService {
         variantId: String(v._id),
         productId: String(v.productId),
         productName: v.p.name,
+        cover: v.p.images?.[0] ? this.uploads.url(v.p.images[0].key) : null,
         variantLabel: label(v),
         sku: v.sku ?? null,
         stock: v.stock,
@@ -209,14 +212,24 @@ export class StockService {
       this.movements.countDocuments(filter),
     ]);
     const userIds = [...new Set(items.map((m) => m.userId).filter(Boolean).map(String))];
-    const users = await this.users.find({ _id: { $in: userIds } }).select('name').lean();
+    const variantIds = [...new Set(items.map((m) => String(m.variantId)))];
+    const productIds = [...new Set(items.map((m) => String(m.productId)))];
+    const [users, variants, products] = await Promise.all([
+      this.users.find({ _id: { $in: userIds } }).select('name').lean(),
+      this.variants.find({ storeId, _id: { $in: variantIds } }).select('options').lean(),
+      this.products.find({ storeId, _id: { $in: productIds } }).select('name').lean(),
+    ]);
     const names = new Map(users.map((u) => [String(u._id), u.name]));
+    const variantLabels = new Map(variants.map((v) => [String(v._id), label(v as Variant)]));
+    const productNames = new Map(products.map((p) => [String(p._id), p.name]));
     return {
       items: items.map((m) => ({
         id: String(m._id),
         at: m.at,
         variantId: String(m.variantId),
         productId: String(m.productId),
+        productName: productNames.get(String(m.productId)) ?? '',
+        variantLabel: variantLabels.get(String(m.variantId)) ?? '',
         type: m.type,
         delta: m.delta,
         balanceAfter: m.balanceAfter,

@@ -95,6 +95,9 @@ describe('catálogo e estoque', () => {
       ['initial', 10],
     ]);
     expect(moves.body.items[0].user.name).toMatch(/^Dona /);
+    expect(moves.body.items[0]).toMatchObject({ productName: 'Armação Quadrada Acetato', variantLabel: 'Dourado' });
+    const balances = await t.http().get('/v1/stock?search=quadrada').set(bearer(token)).expect(200);
+    expect(balances.body.items[0]).toHaveProperty('cover', null);
   });
 
   it('editar o produto não muda o saldo; variação fora da lista é desativada', async () => {

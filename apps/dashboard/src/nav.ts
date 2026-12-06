@@ -28,8 +28,6 @@ export const nav: NavItem[] = [
     to: '/estoque',
     label: 'Estoque',
     icon: 'box',
-    badge: '3',
-    soon: 'Saldo por variação, estoque mínimo e histórico de ajustes, em construção nesta semana.',
   },
   {
     to: '/clientes',

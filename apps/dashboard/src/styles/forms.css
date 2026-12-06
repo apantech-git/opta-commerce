@@ -402,3 +402,202 @@
 .btn-danger-ghost:hover {
   color: var(--ink);
 }
+
+/* ---------- Estoque ---------- */
+
+.field-label {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.input.select {
+  padding-right: 8px;
+}
+
+.input.select select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.input.select select option {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.stock-table .qty {
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.stock-table tr[data-low] .qty {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.min-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.min-stock .input {
+  width: 72px;
+}
+
+.min-stock .input input {
+  text-align: right;
+}
+
+.min-stock-state {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.min-stock[data-state='saving'] .input {
+  opacity: 0.6;
+}
+
+.delta[data-sign='+'] {
+  font-weight: 700;
+}
+
+.delta[data-sign='-'] {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* Painel lateral (dialog nativo) */
+.sheet {
+  position: fixed;
+  inset: 12px 12px 12px auto;
+  width: min(520px, calc(100vw - 24px));
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 28px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--frame);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sheet[open] {
+  animation: sheet-in var(--t-slow) var(--ease) both;
+}
+
+.sheet::backdrop {
+  background: rgb(10 10 9 / 0.45);
+  backdrop-filter: blur(2px);
+  animation: fade var(--t-med) var(--ease) both;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open],
+  .sheet::backdrop {
+    animation: none;
+  }
+}
+
+.sheet-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.sheet-close .icon-btn {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.sheet-head h2 {
+  margin: 6px 0 2px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  padding-right: 48px;
+}
+
+.sheet-head p {
+  margin: 0;
+}
+
+.sheet-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.sheet-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.sheet-stats span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.sheet-stats strong {
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.sheet-preview {
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card-2);
+  border: 1px dashed var(--line-2);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.sheet-preview strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.sheet-preview[data-invalid] {
+  border-style: solid;
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sheet-history h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.sheet .form-ok {
+  margin-right: 0;
+}
