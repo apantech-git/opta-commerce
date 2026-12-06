@@ -25,6 +25,9 @@ import { StoresController } from './stores/stores.controller.js';
 import { StoresService } from './stores/stores.service.js';
 import { UploadsController } from './uploads/uploads.controller.js';
 import { UploadsService } from './uploads/uploads.service.js';
+import { createObserveModule } from '@nestjs/observe';
+
+export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 /** Rotas de login e cadastro têm limite próprio, por IP + e-mail. */
 const AUTH_PATHS = new Set(['/v1/auth/login', '/v1/auth/signup']);
@@ -39,6 +42,11 @@ function uploadsRoot(dir: string) {
 
 @Module({
   imports: [
+    ObserveModule.forRoot({
+      appKey: process.env.OBSERVE_APP_KEY,
+      appSecret: process.env.OBSERVE_APP_SECRET,
+      serviceId: 'api-aptch-opta',
+    }),
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env.local', '.env'], validate: validateEnv }),
     MongooseModule.forRootAsync({
       inject: [ConfigService],
