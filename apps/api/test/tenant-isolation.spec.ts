@@ -16,7 +16,7 @@ describe('isolamento entre lojas', () => {
     t = await startTestApp();
     a = await signup(t, 'a');
     b = await signup(t, 'b');
-    const cat = await t.http().post('/v1/categories').set(bearer(a.token)).send({ name: 'Velas' }).expect(201);
+    const cat = await t.http().post('/v1/categories').set(bearer(a.token)).send({ name: 'Óculos de sol' }).expect(201);
     categoryA = cat.body.id;
     productA = await createProduct(t, a.token, { categoryIds: [categoryA] });
   });
@@ -42,7 +42,7 @@ describe('isolamento entre lojas', () => {
     await t.http().patch(`/v1/products/${productA.id}`).set(bearer(b.token)).send({ name: 'Invadido' }).expect(404);
     await t.http().delete(`/v1/products/${productA.id}`).set(bearer(b.token)).expect(404);
     const still = await t.http().get(`/v1/products/${productA.id}`).set(bearer(a.token)).expect(200);
-    expect(still.body.name).toBe('Vela aromática Lavanda');
+    expect(still.body.name).toBe('Óculos de sol Aviador Clássico');
     expect(still.body.status).toBe('active');
   });
 

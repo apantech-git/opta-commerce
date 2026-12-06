@@ -26,9 +26,9 @@ describe('catálogo e estoque', () => {
       .post('/v1/products')
       .set(bearer(token))
       .send({
-        name: 'Difusor',
-        options: [{ name: 'Volume', values: ['250 ml'] }],
-        variants: [{ options: { Cor: 'Azul' }, priceCents: 100 }],
+        name: 'Óculos Clubmaster',
+        options: [{ name: 'Armação', values: ['Preto'] }],
+        variants: [{ options: { Lente: 'Azul' }, priceCents: 100 }],
       })
       .expect(422);
   });
@@ -44,11 +44,11 @@ describe('catálogo e estoque', () => {
   });
 
   it('lista com faixa de preço, total em estoque e estoque baixo', async () => {
-    const p = await createProduct(t, token, { name: 'Luminária Lume' });
-    const res = await t.http().get('/v1/products?search=lumin').set(bearer(token)).expect(200);
+    const p = await createProduct(t, token, { name: 'Óculos de sol Gatinho Retrô' });
+    const res = await t.http().get('/v1/products?search=gatinho').set(bearer(token)).expect(200);
     const item = res.body.items.find((i: { id: string }) => i.id === p.id);
     expect(item).toMatchObject({
-      priceRange: { minCents: 4990, maxCents: 7990 },
+      priceRange: { minCents: 24990, maxCents: 27990 },
       stockTotal: 12,
       variantsCount: 2,
       lowStock: true,
@@ -56,7 +56,7 @@ describe('catálogo e estoque', () => {
   });
 
   it('saída maior que o disponível é recusada; estoque nunca fica negativo', async () => {
-    const p = await createProduct(t, token, { name: 'Kit Natal' });
+    const p = await createProduct(t, token, { name: 'Estojo rígido com flanela' });
     const variantId = p.variants[1].id; // saldo 2
     const res = await t
       .http()
@@ -78,7 +78,7 @@ describe('catálogo e estoque', () => {
   });
 
   it('entrada e contagem gravam o histórico com quem fez', async () => {
-    const p = await createProduct(t, token, { name: 'Difusor Bambu' });
+    const p = await createProduct(t, token, { name: 'Armação Quadrada Acetato' });
     const variantId = p.variants[0].id; // saldo 10
     await t.http().post('/v1/stock/adjustments').set(bearer(token)).send({ variantId, type: 'in', quantity: 5, reason: 'compra' }).expect(201);
     const set = await t
@@ -98,17 +98,17 @@ describe('catálogo e estoque', () => {
   });
 
   it('editar o produto não muda o saldo; variação fora da lista é desativada', async () => {
-    const p = await createProduct(t, token, { name: 'Vela Canela' });
+    const p = await createProduct(t, token, { name: 'Armação Redonda Vintage' });
     const res = await t
       .http()
       .patch(`/v1/products/${p.id}`)
       .set(bearer(token))
       .send({
-        variants: [{ id: p.variants[0].id, options: { Tamanho: 'P' }, priceCents: 5490, stock: 999 }],
+        variants: [{ id: p.variants[0].id, options: { Armação: 'Dourado' }, priceCents: 25990, stock: 999 }],
       })
       .expect(200);
     const [kept, dropped] = res.body.variants;
-    expect(kept).toMatchObject({ priceCents: 5490, stock: 10, active: true });
+    expect(kept).toMatchObject({ priceCents: 25990, stock: 10, active: true });
     expect(dropped).toMatchObject({ active: false });
   });
 

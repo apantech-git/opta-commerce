@@ -21,7 +21,7 @@ describe('CPF e CNPJ', () => {
 
 describe('slugify', () => {
   it('tira acentos e símbolos', () => {
-    expect(slugify('Vela Aromática — Lavanda (200 g)')).toBe('vela-aromatica-lavanda-200-g');
+    expect(slugify('Óculos de Sol — Aviador (Lente Polarizada)')).toBe('oculos-de-sol-aviador-lente-polarizada');
   });
 });
 

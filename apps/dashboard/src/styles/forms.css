@@ -1,0 +1,404 @@
+/* Formulários do painel (conta, produtos). Os campos base (.field, .input,
+   .form-alert, .field-error, .check) vêm de login.css. */
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.field-hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field-error {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input.input-sm {
+  height: 42px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--r-sm);
+}
+
+.input.input-sm input {
+  font-size: 15px;
+}
+
+.input .prefix {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.input[data-readonly] {
+  background: var(--card-2);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 14px 16px;
+  resize: vertical;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  outline: none;
+  transition:
+    border-color var(--t-med) var(--ease),
+    box-shadow var(--t-med) var(--ease);
+}
+
+.textarea:hover {
+  border-color: rgb(from var(--ink) r g b / 0.32);
+}
+
+.textarea:focus {
+  border-color: var(--ink);
+  box-shadow: var(--focus);
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.form-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  animation: rise var(--t-med) var(--ease) both;
+}
+
+/* Página com coluna principal e lateral */
+.edit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.edit-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+@media (max-width: 1080px) {
+  .edit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+/* Fotos */
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+}
+
+.thumb {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.thumb .chip {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+}
+
+.thumb-actions {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+
+.thumb:hover .thumb-actions,
+.thumb:focus-within .thumb-actions {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .thumb-actions {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.thumb-actions button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(10 10 9 / 0.72);
+  color: #fff;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.thumb-add {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  aspect-ratio: 1;
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--r-md);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--t-med) var(--ease),
+    color var(--t-med) var(--ease),
+    background-color var(--t-med) var(--ease);
+}
+
+.thumb-add:hover,
+.thumb-add:focus-within,
+.thumb-add[data-drag] {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--card-2);
+}
+
+.thumb-add input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.thumb[data-busy] {
+  display: grid;
+  place-items: center;
+}
+
+/* Spinner pequeno (fotos enviando, listas carregando) */
+.spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid var(--line-2);
+  border-top-color: var(--ink);
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Categorias (chips que alternam) */
+.toggle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.toggle-chip:hover {
+  border-color: var(--ink);
+}
+
+.toggle-chip[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.inline-add {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-add .input {
+  flex: 1;
+}
+
+/* Opções e variações */
+.option-row {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .option-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.variants-table td {
+  vertical-align: middle;
+}
+
+.variants-table .input.input-sm {
+  width: 124px;
+}
+
+.variants-table .input.input-sm.narrow {
+  width: 80px;
+}
+
+.variant-name {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.variants-table .stock-cell .input {
+  margin-left: auto;
+}
+
+/* Lista de produtos */
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.list-tools .search {
+  flex: 1;
+  min-width: 220px;
+  max-width: 420px;
+}
+
+.cell-product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+}
+
+.cell-product img,
+.cell-product .no-img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.cell-product strong {
+  display: block;
+  font-weight: 650;
+}
+
+.cell-product small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.table tbody tr.clickable {
+  cursor: pointer;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pager > div {
+  display: flex;
+  gap: 8px;
+}
+
+.loading-block {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+}
+
+.btn[disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.btn-danger-ghost {
+  color: var(--muted);
+}
+
+.btn-danger-ghost:hover {
+  color: var(--ink);
+}

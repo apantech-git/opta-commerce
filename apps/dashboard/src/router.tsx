@@ -3,7 +3,10 @@ import { AppLayout } from './components/AppLayout.tsx'
 import { ensureSession } from './lib/auth.ts'
 import { nav } from './nav.ts'
 import { Home } from './pages/Home.tsx'
+import { Account } from './pages/Account.tsx'
 import { Login } from './pages/Login.tsx'
+import { ProductEdit } from './pages/ProductEdit.tsx'
+import { Products } from './pages/Products.tsx'
 import { Soon } from './pages/Soon.tsx'
 
 /** Área logada: sem sessão, vai para o login e volta para cá depois. */
@@ -31,8 +34,12 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: booting,
     children: [
       { index: true, element: <Home /> },
+      { path: 'produtos', element: <Products /> },
+      { path: 'produtos/novo', element: <ProductEdit /> },
+      { path: 'produtos/:id', element: <ProductEdit /> },
+      { path: 'conta', element: <Account /> },
       ...nav
-        .filter((item) => item.to !== '/')
+        .filter((item) => item.soon)
         .map((item) => ({ path: item.to.slice(1), element: <Soon item={item} /> })),
     ],
   },

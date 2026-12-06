@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Link } from 'react-router'
 import { useTheme } from '../lib/theme.ts'
 import { Icon } from './Icon.tsx'
 
@@ -48,10 +49,10 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <button type="button" className="icon-btn hide-sm" aria-label="Ajuda">
           <Icon name="help" />
         </button>
-        <button type="button" className="btn btn-primary" aria-label="Novo produto">
+        <Link to="/produtos/novo" className="btn btn-primary" aria-label="Novo produto">
           <Icon name="plus" size={16} strokeWidth={2.2} className="i-plus" />
           <span className="hide-sm">Novo produto</span>
-        </button>
+        </Link>
       </div>
     </header>
   )

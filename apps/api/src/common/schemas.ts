@@ -30,7 +30,7 @@ export type Page<T> = { items: T[]; total: number; page: number; limit: number }
 /** Escapa texto do usuário para usar numa RegExp de busca. */
 export const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Gera um slug a partir de um nome: "Vela Aromática" -> "vela-aromatica". */
+/** Gera um slug a partir de um nome: "Óculos Aviador" -> "oculos-aviador". */
 export function slugify(text: string): string {
   return text
     .normalize('NFD')

@@ -37,17 +37,17 @@ export const recentOrders: {
 ]
 
 export const lowStock = [
-  { name: 'Vela aromática Lavanda', variant: 'Pote 200 g · mínimo 10', qty: 3, min: 10 },
-  { name: 'Difusor Bambu', variant: '250 ml · mínimo 8', qty: 4, min: 8 },
-  { name: 'Luminária Lume', variant: 'Bege · mínimo 5', qty: 2, min: 5 },
-  { name: 'Kit presente Natal', variant: 'Caixa M · mínimo 6', qty: 9, min: 6 },
+  { name: 'Óculos de sol Aviador Clássico', variant: 'Dourado / lente verde · mínimo 10', qty: 3, min: 10 },
+  { name: 'Armação Redonda Vintage', variant: 'Tartaruga · mínimo 8', qty: 4, min: 8 },
+  { name: 'Óculos de sol Gatinho Retrô', variant: 'Preto · mínimo 5', qty: 2, min: 5 },
+  { name: 'Estojo rígido com flanela', variant: 'Preto · mínimo 6', qty: 9, min: 6 },
 ]
 
 export const topProducts: { name: string; units: number; revenue: Cents }[] = [
-  { name: 'Vela aromática Lavanda', units: 48, revenue: 331200 },
-  { name: 'Luminária Lume', units: 21, revenue: 291900 },
-  { name: 'Kit presente Natal', units: 17, revenue: 253300 },
-  { name: 'Difusor Bambu', units: 30, revenue: 207000 },
+  { name: 'Óculos de sol Aviador Clássico', units: 48, revenue: 331200 },
+  { name: 'Óculos de sol Gatinho Retrô', units: 21, revenue: 291900 },
+  { name: 'Armação Redonda Vintage', units: 17, revenue: 253300 },
+  { name: 'Estojo rígido com flanela', units: 30, revenue: 207000 },
 ]
 
 export const shipToday = { total: 7, labeled: 3 }

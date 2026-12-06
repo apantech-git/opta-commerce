@@ -5,6 +5,8 @@ import { RouterProvider } from 'react-router'
 import { router } from './router.tsx'
 import './styles/theme.css'
 import './styles/app.css'
+import './styles/login.css'
+import './styles/forms.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -87,12 +87,12 @@ export async function createProduct(t: TestApp, token: string, overrides: Record
     .post('/v1/products')
     .set(bearer(token))
     .send({
-      name: 'Vela aromática Lavanda',
+      name: 'Óculos de sol Aviador Clássico',
       status: 'active',
-      options: [{ name: 'Tamanho', values: ['P', 'G'] }],
+      options: [{ name: 'Armação', values: ['Dourado', 'Prata'] }],
       variants: [
-        { options: { Tamanho: 'P' }, priceCents: 4990, stock: 10, minStock: 3, sku: `VL-P-${seq}${Date.now()}` },
-        { options: { Tamanho: 'G' }, priceCents: 7990, stock: 2, minStock: 3 },
+        { options: { Armação: 'Dourado' }, priceCents: 24990, stock: 10, minStock: 3, sku: `AV-DOU-${seq}${Date.now()}` },
+        { options: { Armação: 'Prata' }, priceCents: 27990, stock: 2, minStock: 3 },
       ],
       ...overrides,
     })

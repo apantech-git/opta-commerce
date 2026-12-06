@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { initials, logout, roleLabel, storeUrl, useSession } from '../lib/auth.ts'
+import { initials, logout, roleShort, storeUrl, useSession } from '../lib/auth.ts'
 import { nav } from '../nav.ts'
 import { Icon } from './Icon.tsx'
 
@@ -92,12 +92,12 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         </div>
         <div className="user-chip">
           <span className="avatar">{initials(session?.user.name ?? '')}</span>
-          <div>
+          <Link to="/conta" className="user-chip-link" onClick={onNavigate} title="Minha conta">
             <strong>{session?.user.name}</strong>
             <span>
-              {session?.store.name} · {session ? roleLabel[session.role] : ''}
+              {session?.store.name} · {session ? roleShort[session.role] : ''}
             </span>
-          </div>
+          </Link>
           <button type="button" className="logout-btn" aria-label="Sair" title="Sair" onClick={onLogout}>
             <Icon name="logout" size={17} />
           </button>

@@ -6,7 +6,7 @@ export type NavItem = {
   icon: IconName
   badge?: string
   tag?: string
-  /** Texto do estado vazio enquanto a tela não existe. */
+  /** Texto do estado vazio enquanto a tela não existe (sem ele, a rota é uma página de verdade). */
   soon?: string
 }
 
@@ -23,7 +23,6 @@ export const nav: NavItem[] = [
     to: '/produtos',
     label: 'Produtos',
     icon: 'tag',
-    soon: 'Cadastro de produtos com variações e fotos, em construção nesta semana.',
   },
   {
     to: '/estoque',

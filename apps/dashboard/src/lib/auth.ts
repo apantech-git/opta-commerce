@@ -87,6 +87,8 @@ export async function logout() {
   }
 }
 
+export const roleShort: Record<Role, string> = { owner: 'Dono(a)', staff: 'Equipe' }
+
 export const roleLabel: Record<Role, string> = {
   owner: 'Dono(a) · acesso total',
   staff: 'Equipe',
@@ -104,3 +106,20 @@ export const initials = (name: string) =>
     .join('') || '?'
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? ''
+
+/** Troca o nome exibido; a resposta já traz a sessão atualizada. */
+export async function updateName(name: string) {
+  setSession(await api<Session>('/me', { method: 'PATCH', body: { name } }))
+}
+
+/**
+ * Troca a senha. A API encerra as outras sessões (outros aparelhos) e devolve
+ * um token novo para esta, então seguimos logados aqui.
+ */
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const { accessToken } = await api<{ accessToken: string }>('/me/password', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  })
+  setAccessToken(accessToken)
+}
