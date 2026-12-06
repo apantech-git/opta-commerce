@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { initials, logout, roleLabel, storeUrl, useSession } from '../lib/auth.ts'
 import { nav } from '../nav.ts'
 import { Icon } from './Icon.tsx'
 
@@ -8,6 +9,14 @@ type Pill = { y: number; h: number }
 export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const navRef = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const session = useSession()
+  const host = session ? new URL(storeUrl(session.store.slug)).host : ''
+
+  async function onLogout() {
+    await logout().catch(() => {})
+    navigate('/entrar', { replace: true })
+  }
   const [pill, setPill] = useState<Pill | null>(null)
   const [animate, setAnimate] = useState(false)
 
@@ -70,10 +79,10 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
             <span className="live-dot" aria-hidden="true" />
             Sua loja está no ar
           </span>
-          <strong>illuminare.serv.optacommerce.com.br</strong>
+          <strong>{host}</strong>
           <a
             className="link"
-            href="https://illuminare.serv.optacommerce.com.br"
+            href={session ? storeUrl(session.store.slug) : undefined}
             target="_blank"
             rel="noreferrer"
             style={{ alignSelf: 'flex-start' }}
@@ -82,14 +91,16 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           </a>
         </div>
         <div className="user-chip">
-          <span className="avatar">IL</span>
+          <span className="avatar">{initials(session?.user.name ?? '')}</span>
           <div>
-            <strong>Illuminare</strong>
-            <span>Dona · acesso total</span>
+            <strong>{session?.user.name}</strong>
+            <span>
+              {session?.store.name} · {session ? roleLabel[session.role] : ''}
+            </span>
           </div>
-          <Link to="/entrar" className="logout-btn" aria-label="Sair" title="Sair">
+          <button type="button" className="logout-btn" aria-label="Sair" title="Sair" onClick={onLogout}>
             <Icon name="logout" size={17} />
-          </Link>
+          </button>
         </div>
       </div>
     </aside>

@@ -393,6 +393,9 @@ button {
   place-items: center;
   border-radius: var(--r-sm);
   color: var(--muted);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   transition:
     background-color var(--t-med) var(--ease),
     color var(--t-med) var(--ease);

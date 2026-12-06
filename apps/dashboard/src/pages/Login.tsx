@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon.tsx'
 import { LoginError, login } from '../lib/auth.ts'
 import { stagger } from '../lib/motion.ts'
@@ -12,6 +12,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function Login() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  // Só caminhos internos, para o parâmetro não virar redirecionamento para fora.
+  const back = params.get('volta')
+  const target = back?.startsWith('/') && !back.startsWith('//') ? back : '/'
   const { theme, toggle } = useTheme()
   const ids = { email: useId(), password: useId(), form: useId() }
   const emailRef = useRef<HTMLInputElement>(null)
@@ -46,7 +50,7 @@ export function Login() {
     try {
       await login(email, password, remember)
       setStatus('done')
-      setTimeout(() => navigate('/'), 550)
+      setTimeout(() => navigate(target, { replace: true }), 550)
     } catch (err) {
       setStatus('idle')
       setShake((n) => n + 1)
@@ -136,7 +140,7 @@ export function Login() {
             >
               <div className="field-label-row">
                 <label htmlFor={ids.password}>Senha</label>
-                {/* TODO: tela de recuperação por e-mail quando a API tiver o módulo de auth */}
+                {/* TODO (semana 4): recuperação de senha por e-mail */}
                 <button
                   type="button"
                   className="link link-btn"

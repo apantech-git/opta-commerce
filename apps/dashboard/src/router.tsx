@@ -1,15 +1,34 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, type LoaderFunctionArgs, redirect } from 'react-router'
 import { AppLayout } from './components/AppLayout.tsx'
+import { ensureSession } from './lib/auth.ts'
 import { nav } from './nav.ts'
 import { Home } from './pages/Home.tsx'
 import { Login } from './pages/Login.tsx'
 import { Soon } from './pages/Soon.tsx'
 
+/** Área logada: sem sessão, vai para o login e volta para cá depois. */
+async function requireSession({ request }: LoaderFunctionArgs) {
+  if (await ensureSession()) return null
+  const { pathname, search } = new URL(request.url)
+  const back = pathname === '/' ? '' : `?volta=${encodeURIComponent(pathname + search)}`
+  return redirect(`/entrar${back}`)
+}
+
+/** Quem já está logado não precisa ver o login de novo. */
+async function guestOnly() {
+  return (await ensureSession()) ? redirect('/') : null
+}
+
+/** Enquanto a sessão é reaberta pelo cookie (instantes), a tela fica só no fundo do tema. */
+const booting = <div aria-busy="true" />
+
 export const router = createBrowserRouter([
-  { path: '/entrar', element: <Login /> },
+  { path: '/entrar', element: <Login />, loader: guestOnly, hydrateFallbackElement: booting },
   {
     path: '/',
     element: <AppLayout />,
+    loader: requireSession,
+    hydrateFallbackElement: booting,
     children: [
       { index: true, element: <Home /> },
       ...nav

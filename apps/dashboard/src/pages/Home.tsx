@@ -12,6 +12,7 @@ import {
   topProducts,
   visits,
 } from '../data/sample.ts'
+import { firstName, storeUrl, useSession } from '../lib/auth.ts'
 import { stagger, useCountUp } from '../lib/motion.ts'
 
 const intFmt = new Intl.NumberFormat('pt-BR')
@@ -30,12 +31,13 @@ function greeting(hour: number) {
 export function Home() {
   const [now] = useState(() => new Date())
   const today = longFmt.format(now)
+  const session = useSession()
 
   return (
     <>
       <div className="page-head reveal" style={stagger(0)}>
         <div>
-          <h1>{greeting(now.getHours())}, Illuminare</h1>
+          <h1>{greeting(now.getHours())}, {firstName(session?.user.name ?? '')}</h1>
           <p>
             {today.charAt(0).toUpperCase() + today.slice(1)} · {shipToday.total} pedidos esperando
             envio · loja no ar
@@ -44,7 +46,7 @@ export function Home() {
         <div className="page-head-actions">
           <a
             className="btn btn-ghost"
-            href="https://illuminare.serv.optacommerce.com.br"
+            href={session ? storeUrl(session.store.slug) : undefined}
             target="_blank"
             rel="noreferrer"
           >
