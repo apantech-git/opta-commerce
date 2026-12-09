@@ -18,6 +18,7 @@ import { AppModule } from '../app.module.js';
 import { PRODUCT_MODEL, type Product } from '../catalog/catalog.schemas.js';
 import type { CreateProductDto } from '../catalog/products.dto.js';
 import { ProductsService } from '../catalog/products.service.js';
+import { CouponsService } from '../coupons/coupons.js';
 import { ORDER_MODEL, type Order } from '../orders/orders.schemas.js';
 import { type CreateOrderInput, OrdersService } from '../orders/orders.service.js';
 import { MEMBERSHIP_MODEL, type Membership } from '../stores/membership.schema.js';
@@ -153,9 +154,20 @@ try {
   const accessories = variants.filter((v) => v.product.startsWith('Estojo'));
   const glasses = variants.filter((v) => !v.product.startsWith('Estojo'));
 
-  // 3. Pedidos dos últimos 30 dias, do mais antigo ao mais novo.
-  const orders = app.get(OrdersService);
+  // 3. Cupons de exemplo: um de boas-vindas, um de frete, uma campanha e um que já acabou.
   const now = Date.now();
+  const coupons = app.get(CouponsService);
+  const demoCoupons = [
+    { code: 'BEMVINDA10', type: 'percent', value: 10, firstOrderOnly: true, description: 'Boas-vindas no Instagram' },
+    { code: 'FRETEGRATIS', type: 'free_shipping', minSubtotalCents: 29900, description: 'Frete grátis acima de R$ 299' },
+    { code: 'VERAO15', type: 'percent', value: 15, maxUses: 40, endsAt: new Date(now + 20 * 86_400_000), description: 'Campanha de verão' },
+    { code: 'BLACK50', type: 'fixed', value: 5000, endsAt: new Date(now - 6 * 86_400_000), active: true, description: 'Black Friday' },
+  ] as const;
+  for (const c of demoCoupons) await coupons.create(storeId, c).catch(() => {}); // já existe: segue
+  const codes = ['BEMVINDA10', 'FRETEGRATIS', 'VERAO15'];
+
+  // 4. Pedidos dos últimos 30 dias, do mais antigo ao mais novo.
+  const orders = app.get(OrdersService);
   const HOUR = 3_600_000;
   const DAY = 24 * HOUR;
   // Um terço nos dois últimos dias, para ter pedido esperando pagamento e envio.
@@ -196,9 +208,15 @@ try {
       customerNote: rand() < 0.12 ? pick(['É presente, pode tirar o preço?', 'Entregar na portaria.', 'Pode mandar junto um cartão?']) : '',
     };
 
+    if (rand() < 0.35) input.couponCode = pick(codes);
+
     let order;
     try {
-      order = await orders.create(storeId, input, { at: placedAt });
+      order = await orders.create(storeId, input, { at: placedAt }).catch((err: unknown) => {
+        // Cupom fora das regras para este cliente (ex.: não é a primeira compra): compra sem ele.
+        if (!input.couponCode) throw err;
+        return orders.create(storeId, { ...input, couponCode: undefined }, { at: placedAt });
+      });
     } catch {
       skipped += 1; // sem estoque daquele item: segue para o próximo
       continue;

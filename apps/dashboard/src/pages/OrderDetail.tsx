@@ -1,5 +1,5 @@
 import { formatBRL } from '@opta/shared'
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon.tsx'
 import { ApiError } from '../lib/api.ts'
@@ -21,6 +21,7 @@ import {
 } from '../lib/orders.ts'
 import { toast } from '../lib/toast.ts'
 import { useLoad } from '../lib/useLoad.ts'
+import { useSheet } from '../lib/useSheet.ts'
 
 /** O que cada passo vira no histórico. */
 const eventLabel: Record<OrderStatus, string> = {
@@ -175,7 +176,17 @@ export function OrderDetail() {
               </div>
               {order.discountCents > 0 && (
                 <div>
-                  <span>Desconto</span>
+                  <span>
+                    Desconto
+                    {order.couponCode && (
+                      <>
+                        {' '}
+                        <Link viewTransition to={`/cupons?busca=${order.couponCode}`} className="coupon-tag">
+                          {order.couponCode}
+                        </Link>
+                      </>
+                    )}
+                  </span>
                   <span>− {formatBRL(order.discountCents)}</span>
                 </div>
               )}
@@ -345,15 +356,6 @@ function TrackingCode({ code }: { code: string }) {
       </button>
     </div>
   )
-}
-
-/** Painel lateral com o formulário de uma mudança de status. */
-function useSheet(onClose: () => void) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
-  return { ref, close: () => ref.current?.close(), props: { onClose, onCancel: onClose } }
 }
 
 function ShipDialog({ order, onClose, onDone }: { order: Order; onClose: () => void; onDone: (o: Order) => void }) {

@@ -11,6 +11,8 @@ import {
   VARIANT_MODEL,
   type Variant,
 } from '../catalog/catalog.schemas.js';
+import { CouponsService } from '../coupons/coupons.js';
+import { partnerCommission } from '../coupons/partners.js';
 import { conflict, notFound, unprocessable } from '../common/errors.js';
 import { cents, escapeRegex, objectId, oid, type Page, pageQuery } from '../common/schemas.js';
 import { STORE_MODEL, type Store } from '../stores/store.schema.js';
@@ -63,6 +65,8 @@ export const createOrderSchema = z
       .max(50),
     shippingCents: cents.default(0),
     discountCents: cents.default(0),
+    /** Código digitado pelo cliente no checkout. O desconto é calculado aqui, nunca vem pronto. */
+    couponCode: z.string().trim().max(30).optional(),
     payment: z.object({
       method: z.enum(PAYMENT_METHODS),
       installments: z.number().int().min(1).max(12).default(1),
@@ -155,6 +159,7 @@ export class OrdersService {
     @InjectModel(USER_MODEL) private readonly users: Model<User>,
     @InjectConnection() private readonly connection: Connection,
     private readonly uploads: UploadsService,
+    private readonly coupons: CouponsService,
   ) {}
 
   /**
@@ -213,10 +218,21 @@ export class OrdersService {
       }
 
       const subtotalCents = items.reduce((s, i) => s + i.totalCents, 0);
-      if (input.discountCents > subtotalCents) {
+      const applied = input.couponCode
+        ? await this.coupons.redeem(
+            storeId,
+            input.couponCode,
+            { subtotalCents, shippingCents: input.shippingCents, email: input.customer.email },
+            session,
+            at,
+          )
+        : null;
+      const productsOff = input.discountCents + (applied?.discount.products ?? 0);
+      if (productsOff > subtotalCents) {
         throw unprocessable('O desconto passa do valor dos produtos.', { discountCents: 'Maior que o subtotal.' });
       }
-      const totalCents = subtotalCents - input.discountCents + input.shippingCents;
+      const discountCents = productsOff + (applied?.discount.shipping ?? 0);
+      const totalCents = subtotalCents - discountCents + input.shippingCents;
 
       const store = await this.stores
         .findOneAndUpdate({ _id: storeId }, { $inc: { orderSeq: 1 } }, { returnDocument: 'after', session })
@@ -252,7 +268,11 @@ export class OrdersService {
             items,
             subtotalCents,
             shippingCents: input.shippingCents,
-            discountCents: input.discountCents,
+            discountCents,
+            couponId: applied?.coupon._id ?? null,
+            couponCode: applied?.coupon.code ?? '',
+            partnerId: applied?.partner?.id ?? null,
+            partnerCommissionCents: applied?.partner ? partnerCommission(subtotalCents - productsOff, applied.partner.commissionBps) : 0,
             totalCents,
             platformFeeCents: platformFee(totalCents),
             status: 'pending',
@@ -344,6 +364,7 @@ export class OrdersService {
       if (!order) throw conflict('ORDER_CHANGED', 'O pedido mudou enquanto você mexia. Recarregue e tente de novo.');
 
       if (dto.status !== 'canceled') return;
+      if (order.couponId) await this.coupons.release(storeId, order.couponId, session);
       if (from === 'pending') {
         // Não pagou: só libera a reserva.
         for (const item of order.items) {
@@ -432,6 +453,7 @@ export class OrdersService {
       subtotalCents: o.subtotalCents,
       shippingCents: o.shippingCents,
       discountCents: o.discountCents,
+      couponCode: o.couponCode ?? '',
       platformFeeCents: o.platformFeeCents,
       payment: { method: o.payment.method, installments: o.payment.installments, paidAt: o.payment.paidAt ?? null },
       shipping: {

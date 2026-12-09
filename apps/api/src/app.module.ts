@@ -16,6 +16,8 @@ import { MongoRefreshTokenStore } from './auth/refresh-token.store.js';
 import { CategoriesController, CategoriesService } from './catalog/categories.js';
 import { ProductsController } from './catalog/products.controller.js';
 import { ProductsService } from './catalog/products.service.js';
+import { CouponsController, CouponsService } from './coupons/coupons.js';
+import { PartnersController, PartnersService } from './coupons/partners.js';
 import { CustomersController, CustomersService } from './orders/customers.js';
 import { OrdersController } from './orders/orders.controller.js';
 import { OrdersService } from './orders/orders.service.js';
@@ -111,6 +113,8 @@ function uploadsRoot(dir: string) {
     StockController,
     OrdersController,
     CustomersController,
+    CouponsController,
+    PartnersController,
     UploadsController,
   ],
   providers: [
@@ -125,6 +129,8 @@ function uploadsRoot(dir: string) {
     StockService,
     OrdersService,
     CustomersService,
+    CouponsService,
+    PartnersService,
     UploadsService,
   ],
 })

@@ -76,6 +76,8 @@ export type Order = Omit<OrderRow, 'customer' | 'payment'> & {
   subtotalCents: number
   shippingCents: number
   discountCents: number
+  /** Código do cupom usado na compra, ou vazio. */
+  couponCode: string
   platformFeeCents: number
   payment: { method: PaymentMethod; installments: number; paidAt: string | null }
   shipping: {

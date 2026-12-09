@@ -1680,3 +1680,473 @@ li[data-low] .level > i {
     transition: none;
   }
 }
+
+/* ---------- Cupons: tíquetes com canhoto e picote ---------- */
+.coupons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.coupon {
+  --seam: 132px;
+  --hole: 11px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--seam) 1fr;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  /* Os furos do picote são de verdade: o fundo da página aparece por eles. */
+  mask:
+    radial-gradient(circle var(--hole) at var(--seam) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--hole) at var(--seam) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  transition: transform var(--t-slow) var(--ease);
+}
+
+.coupon:hover {
+  transform: translateY(-3px);
+}
+
+.coupon::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--hole) + 6px);
+  bottom: calc(var(--hole) + 6px);
+  left: calc(var(--seam) - 1px);
+  border-left: 2px dashed var(--line-2);
+  pointer-events: none;
+}
+
+.coupon-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 18px 10px;
+  text-align: center;
+  background: var(--card-2);
+  color: var(--muted);
+}
+
+.coupon[data-state='active'] .coupon-stub {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.coupon-value {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: inherit;
+}
+
+.coupon-value[data-long] {
+  font-size: 24px;
+}
+
+.coupon:not([data-state='active']) .coupon-value {
+  color: var(--ink-2);
+}
+
+.coupon[data-state='expired'] .coupon-value {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.coupon-stub span {
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.coupon-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 18px 16px 22px;
+}
+
+.coupon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.coupon-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--card-2);
+  color: var(--ink);
+  font: 700 15.5px/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease);
+}
+
+.coupon-code span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-code svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.coupon-code:hover {
+  border-color: var(--ink);
+}
+
+.coupon-code:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.coupon-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.coupon-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.coupon-rules li {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.coupon-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.coupon-usage > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.coupon-usage > div:first-child span:first-child {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.coupon-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Formulário do cupom (painel lateral) */
+.coupon-code-input {
+  display: flex;
+  gap: 8px;
+}
+
+.coupon-code-input .input {
+  flex: 1;
+}
+
+.coupon-code-input input {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.coupon-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.coupon-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .coupon {
+    --seam: 100px;
+  }
+  .coupon-value {
+    font-size: 28px;
+  }
+  .coupon-value[data-long] {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coupon {
+    transition: none;
+  }
+}
+
+.coupon-tag {
+  padding: 1px 7px;
+  border: 1px dashed var(--line-2);
+  border-radius: 6px;
+  font: 700 12px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.coupon-tag:hover {
+  border-color: var(--ink);
+}
+
+/* ---------- Parceiros: cartões de conta e extrato ---------- */
+.coupon-partner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.coupon-partner svg {
+  color: var(--muted);
+}
+
+.coupon-partner:hover {
+  text-decoration: underline;
+}
+
+.partners {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition:
+    transform var(--t-slow) var(--ease),
+    box-shadow var(--t-slow) var(--ease);
+}
+
+.partner-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.partner-card[data-inactive] {
+  opacity: 0.6;
+}
+
+.partner-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.partner-balance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card-2);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.partner-balance strong {
+  font-size: 20px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.partner-balance[data-due] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.partner-balance[data-due] strong {
+  color: var(--accent-ink);
+}
+
+.partner-coupons {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-coupons li {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.partner-coupons li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.partner-notes {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card-2);
+  font-size: 13.5px;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+/* Extrato: linhas como num banco, agrupadas por mês, com o saldo corrido. */
+.ledger section + section {
+  margin-top: 18px;
+}
+
+.ledger ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ledger-month {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ledger-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.ledger-row[data-kind='payout'] .ledger-icon {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.ledger-what,
+.ledger-amount {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ledger-what strong {
+  font-weight: 650;
+  font-size: 14px;
+}
+
+.ledger-what small,
+.ledger-amount small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ledger-amount {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.ledger-amount strong {
+  font-weight: 750;
+  font-size: 15px;
+}
+
+.ledger-row[data-void] .ledger-what strong,
+.ledger-row[data-void] .ledger-amount strong {
+  color: var(--muted);
+}
+
+.ledger-row[data-void] .ledger-icon {
+  background: transparent;
+  border: 1px dashed var(--line-2);
+  color: var(--muted);
+}
+
+.ledger-undo {
+  width: 30px;
+  height: 30px;
+}
+
+.ledger-row:not([data-kind='payout']) {
+  grid-template-columns: 34px 1fr auto 30px;
+}
+
+@media (max-width: 560px) {
+  .ledger-row,
+  .ledger-row:not([data-kind='payout']) {
+    grid-template-columns: 34px 1fr auto;
+  }
+  .ledger-undo {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .partner-card {
+    transition: none;
+  }
+}

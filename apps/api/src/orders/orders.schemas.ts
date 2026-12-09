@@ -98,6 +98,12 @@ export const OrderSchema = new Schema(
     subtotalCents: { type: Number, required: true, min: 0 },
     shippingCents: { type: Number, required: true, min: 0, default: 0 },
     discountCents: { type: Number, required: true, min: 0, default: 0 },
+    /** Cupom usado na compra (o código é cópia: o cupom pode mudar depois). */
+    couponId: { type: Schema.Types.ObjectId, default: null },
+    couponCode: { type: String, default: '' },
+    /** Parceiro dono do cupom e a comissão dele nesta venda (fixada na compra). */
+    partnerId: { type: Schema.Types.ObjectId, default: null },
+    partnerCommissionCents: { type: Number, default: 0, min: 0 },
     totalCents: { type: Number, required: true, min: 0 },
     /** Comissão da Opta (2% do bruto), calculada ao criar. */
     platformFeeCents: { type: Number, required: true, min: 0 },
@@ -129,6 +135,8 @@ OrderSchema.index({ storeId: 1, number: 1 }, { unique: true });
 OrderSchema.index({ storeId: 1, status: 1, placedAt: -1 });
 OrderSchema.index({ storeId: 1, customerId: 1, placedAt: -1 });
 OrderSchema.index({ storeId: 1, placedAt: -1 });
+OrderSchema.index({ storeId: 1, partnerId: 1, placedAt: -1 }, { partialFilterExpression: { partnerId: { $type: 'objectId' } } });
+OrderSchema.index({ storeId: 1, couponId: 1, status: 1 }, { partialFilterExpression: { couponId: { $type: 'objectId' } } });
 OrderSchema.plugin(tenantPlugin);
 type OrderDoc = InferSchemaType<typeof OrderSchema>;
 /** Pagamento e entrega são sempre gravados juntos com o pedido. */

@@ -37,6 +37,8 @@ const paths = {
   minus: 'M5 12h14',
   layers: 'M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5M3 17.5l9 5 9-5',
   board: 'M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v13h-4z',
+  percent: 'M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   logo:'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM12 4.5V12h7.5',
 } as const

@@ -24,6 +24,7 @@ export const nav: NavItem[] = [
     icon: 'box',
   },
   { to: '/clientes', label: 'Clientes', icon: 'users' },
+  { to: '/cupons', label: 'Cupons', icon: 'percent' },
   {
     to: '/aparencia',
     label: 'Aparência da loja',

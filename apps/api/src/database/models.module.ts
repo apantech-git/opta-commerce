@@ -12,6 +12,8 @@ import {
   VARIANT_MODEL,
   VariantSchema,
 } from '../catalog/catalog.schemas.js';
+import { COUPON_MODEL, CouponSchema } from '../coupons/coupon.schema.js';
+import { PARTNER_MODEL, PARTNER_PAYOUT_MODEL, PartnerPayoutSchema, PartnerSchema } from '../coupons/partner.schema.js';
 import { CUSTOMER_MODEL, CustomerSchema, ORDER_MODEL, OrderSchema } from '../orders/orders.schemas.js';
 import { MEMBERSHIP_MODEL, MembershipSchema } from '../stores/membership.schema.js';
 import { STORE_MODEL, StoreSchema } from '../stores/store.schema.js';
@@ -28,6 +30,9 @@ const models = MongooseModule.forFeature([
   { name: IMAGE_MODEL, schema: ImageSchema },
   { name: CUSTOMER_MODEL, schema: CustomerSchema },
   { name: ORDER_MODEL, schema: OrderSchema },
+  { name: COUPON_MODEL, schema: CouponSchema },
+  { name: PARTNER_MODEL, schema: PartnerSchema },
+  { name: PARTNER_PAYOUT_MODEL, schema: PartnerPayoutSchema },
 ]);
 
 /** Todos os modelos do Mongoose, disponíveis para qualquer módulo. */

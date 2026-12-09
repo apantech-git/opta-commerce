@@ -4,6 +4,8 @@ import { ensureSession } from './lib/auth.ts'
 import { nav } from './nav.ts'
 import { Home } from './pages/Home.tsx'
 import { Account } from './pages/Account.tsx'
+import { Coupons } from './pages/Coupons.tsx'
+import { PartnerDetail } from './pages/Partners.tsx'
 import { CustomerDetail } from './pages/CustomerDetail.tsx'
 import { Customers } from './pages/Customers.tsx'
 import { OrderDetail } from './pages/OrderDetail.tsx'
@@ -47,6 +49,8 @@ export const router = createBrowserRouter([
       { path: 'pedidos/:id', element: <OrderDetail /> },
       { path: 'clientes', element: <Customers /> },
       { path: 'clientes/:id', element: <CustomerDetail /> },
+      { path: 'cupons', element: <Coupons /> },
+      { path: 'cupons/parceiros/:id', element: <PartnerDetail /> },
       { path: 'conta', element: <Account /> },
       ...nav
         .filter((item) => item.soon)
