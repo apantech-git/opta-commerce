@@ -7,6 +7,7 @@ import './styles/theme.css'
 import './styles/app.css'
 import './styles/login.css'
 import './styles/forms.css'
+import './styles/finance.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

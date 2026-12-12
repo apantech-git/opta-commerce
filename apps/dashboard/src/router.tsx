@@ -5,6 +5,7 @@ import { nav } from './nav.ts'
 import { Home } from './pages/Home.tsx'
 import { Account } from './pages/Account.tsx'
 import { Coupons } from './pages/Coupons.tsx'
+import { Finance } from './pages/Finance.tsx'
 import { PartnerDetail } from './pages/Partners.tsx'
 import { CustomerDetail } from './pages/CustomerDetail.tsx'
 import { Customers } from './pages/Customers.tsx'
@@ -51,6 +52,7 @@ export const router = createBrowserRouter([
       { path: 'clientes/:id', element: <CustomerDetail /> },
       { path: 'cupons', element: <Coupons /> },
       { path: 'cupons/parceiros/:id', element: <PartnerDetail /> },
+      { path: 'financeiro', element: <Finance /> },
       { path: 'conta', element: <Account /> },
       ...nav
         .filter((item) => item.soon)

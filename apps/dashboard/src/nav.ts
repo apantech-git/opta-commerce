@@ -6,6 +6,8 @@ export type NavItem = {
   icon: IconName
   badge?: string
   tag?: string
+  /** Só o dono da loja vê (financeiro). */
+  owner?: boolean
   /** Texto do estado vazio enquanto a tela não existe (sem ele, a rota é uma página de verdade). */
   soon?: string
 }
@@ -25,6 +27,7 @@ export const nav: NavItem[] = [
   },
   { to: '/clientes', label: 'Clientes', icon: 'users' },
   { to: '/cupons', label: 'Cupons', icon: 'percent' },
+  { to: '/financeiro', label: 'Financeiro', icon: 'money', owner: true },
   {
     to: '/aparencia',
     label: 'Aparência da loja',

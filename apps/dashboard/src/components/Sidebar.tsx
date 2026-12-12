@@ -65,7 +65,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
             style={{ top: pill.top, bottom: pill.bottom }}
           />
         )}
-        {nav.map((item, i) => {
+        {nav.filter((item) => !item.owner || session?.role === 'owner').map((item, i) => {
           const badge = item.to === '/pedidos' ? (orders?.toShip ? String(orders.toShip) : undefined) : item.badge
           return (
           <NavLink
