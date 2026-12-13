@@ -95,7 +95,9 @@ export const roleLabel: Record<Role, string> = {
 }
 
 /** Endereço público da loja (subdomínio da plataforma). */
-export const storeUrl = (slug: string) => `https://${slug}.serv.optacommerce.com.br`
+/** Loja no ar; no ambiente local, a loja de desenvolvimento (:3000) com `?loja=`. */
+export const storeUrl = (slug: string) =>
+  import.meta.env.DEV ? `http://localhost:3000/?loja=${slug}` : `https://${slug}.serv.optacommerce.com.br`
 
 export const initials = (name: string) =>
   name

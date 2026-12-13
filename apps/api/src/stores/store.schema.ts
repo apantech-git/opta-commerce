@@ -13,6 +13,32 @@ const AddressSchema = new Schema(
   { _id: false },
 );
 
+/**
+ * Aparência da loja virtual: modelo, logo, banner, cores e textos. A chave da
+ * imagem fica junto do id para a loja montar o endereço sem outra consulta.
+ */
+const AppearanceSchema = new Schema(
+  {
+    template: { type: String, required: true },
+    logoImageId: { type: Schema.Types.ObjectId, default: null },
+    logoKey: { type: String, default: null },
+    bannerImageId: { type: Schema.Types.ObjectId, default: null },
+    bannerKey: { type: String, default: null },
+    colors: { primary: String, accent: String, background: String, text: String },
+    texts: {
+      announcement: String,
+      heroEyebrow: String,
+      heroTitle: String,
+      heroSubtitle: String,
+      heroCta: String,
+      featuredTitle: String,
+      about: String,
+    },
+    updatedAt: Date,
+  },
+  { _id: false },
+);
+
 /** A loja (tenant). Não leva storeId: ela é a raiz. */
 export const StoreSchema = new Schema(
   {
@@ -29,6 +55,8 @@ export const StoreSchema = new Schema(
     status: { type: String, enum: ['draft', 'active', 'suspended'], default: 'draft' },
     /** Último número de pedido usado (o primeiro pedido é o #1001). */
     orderSeq: { type: Number, default: 1000 },
+    /** Sem valor até o lojista salvar a aparência pela primeira vez (a loja usa o padrão). */
+    appearance: { type: AppearanceSchema, default: undefined },
   },
   { timestamps: true, collection: 'stores' },
 );

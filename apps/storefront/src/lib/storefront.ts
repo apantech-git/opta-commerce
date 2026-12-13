@@ -1,0 +1,145 @@
+import type { ResolvedAppearance } from '@opta/shared';
+
+/** Cartão de produto, como a API manda nas listas (início, catálogo, parecidos). */
+export type StoreProduct = {
+  id: string;
+  slug: string;
+  name: string;
+  image: string | null;
+  hoverImage: string | null;
+  priceCents: number;
+  compareAtPriceCents: number | null;
+  options: { name: string; count: number }[];
+  inStock: boolean;
+  featured: boolean;
+  categoryIds: string[];
+  /** Só quando o produto tem uma única variação com estoque: dá para pôr na sacola direto do cartão. */
+  variantId: string | null;
+};
+
+export type StoreCategory = { id: string; name: string; slug: string; count: number; image: string | null };
+
+/** O que toda página da loja recebe: a loja, a aparência e as categorias com produtos. */
+export type StoreShell = {
+  store: { name: string; slug: string; whatsapp: string | null; email: string | null };
+  appearance: ResolvedAppearance;
+  categories: StoreCategory[];
+};
+
+export type StorefrontData = StoreShell & { products: StoreProduct[] };
+
+export const SORTS = ['featured', 'price-asc', 'price-desc', 'newest'] as const;
+export type Sort = (typeof SORTS)[number];
+
+export type CatalogData = StoreShell & {
+  category: { id: string; name: string; slug: string } | null;
+  query: string;
+  sort: Sort;
+  page: number;
+  pages: number;
+  total: number;
+  products: StoreProduct[];
+};
+
+export type ProductVariant = {
+  id: string;
+  options: Record<string, string>;
+  priceCents: number;
+  compareAtPriceCents: number | null;
+  stock: number;
+};
+
+export type ProductDetail = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  images: { url: string; alt: string }[];
+  options: { name: string; values: string[] }[];
+  variants: ProductVariant[];
+  categories: { id: string; name: string; slug: string }[];
+  seo: { title: string; description: string };
+};
+
+export type ProductData = StoreShell & { product: ProductDetail; related: StoreProduct[] };
+
+export type CartLine =
+  | { variantId: string; status: 'removed'; requested: number }
+  | {
+      variantId: string;
+      status: 'ok' | 'reduced' | 'unavailable';
+      requested: number;
+      quantity: number;
+      stock: number;
+      productSlug: string;
+      name: string;
+      variantLabel: string;
+      image: string | null;
+      unitPriceCents: number;
+      compareAtPriceCents: number | null;
+      totalCents: number;
+    };
+
+export type PricedCart = { lines: CartLine[]; subtotalCents: number; count: number };
+
+const API_URL = process.env.API_URL ?? 'http://localhost:3333/v1';
+/** Lojas da plataforma: `<slug>.serv.optacommerce.com.br`. */
+const HOST_SUFFIX = process.env.STORE_HOST_SUFFIX ?? '.serv.optacommerce.com.br';
+
+/**
+ * Qual loja mostrar: pelo subdomínio em produção. Em desenvolvimento
+ * (localhost) vale `?loja=<slug>`, e sem ele a loja de `DEV_STORE_SLUG`.
+ */
+export function storeSlug(host: string | null, query: string | string[] | undefined): string | null {
+  const h = (host ?? '').split(':')[0]!.toLowerCase();
+  if (h.endsWith(HOST_SUFFIX)) {
+    const slug = h.slice(0, -HOST_SUFFIX.length);
+    return /^[a-z0-9-]+$/.test(slug) ? slug : null;
+  }
+  if (process.env.NODE_ENV !== 'production' || h === 'localhost') {
+    const q = Array.isArray(query) ? query[0] : query;
+    return q && /^[a-z0-9-]+$/.test(q) ? q : (process.env.DEV_STORE_SLUG ?? 'illuminare');
+  }
+  return null;
+}
+
+/** GET na API pública da loja; null quando a loja (ou o item) não existe. */
+async function get<T>(path: string): Promise<T | null> {
+  const res = await fetch(`${API_URL}/public/storefront/${path}`, { cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`API respondeu ${res.status} em ${path}.`);
+  return (await res.json()) as T;
+}
+
+const s = (slug: string) => encodeURIComponent(slug);
+
+export const loadStorefront = (slug: string) => get<StorefrontData>(s(slug));
+export const loadShell = (slug: string) => get<StoreShell>(`${s(slug)}/shell`);
+export const loadProduct = (slug: string, product: string) => get<ProductData>(`${s(slug)}/products/${encodeURIComponent(product)}`);
+
+export function loadCatalog(slug: string, q: { category?: string; q?: string; sort?: Sort; page?: number }) {
+  const params = new URLSearchParams();
+  if (q.category) params.set('category', q.category);
+  if (q.q) params.set('q', q.q);
+  if (q.sort && q.sort !== 'featured') params.set('sort', q.sort);
+  if (q.page && q.page > 1) params.set('page', String(q.page));
+  const qs = params.toString();
+  return get<CatalogData>(`${s(slug)}/products${qs ? `?${qs}` : ''}`);
+}
+
+/** Preço da sacola, sempre calculado pela API. Chamado pela rota /api/sacola da própria loja. */
+export async function priceCart(slug: string, items: { variantId: string; quantity: number }[]): Promise<{ status: number; body: unknown }> {
+  const res = await fetch(`${API_URL}/public/storefront/${s(slug)}/cart`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ items }),
+    cache: 'no-store',
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
+
+/** Origem do Dashboard, a única que pode mandar a aparência em edição para a prévia. */
+export const dashboardOrigin = () => process.env.DASHBOARD_ORIGIN ?? 'http://localhost:5173';
+
+/** Primeiro valor de um parâmetro da URL. */
+export const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

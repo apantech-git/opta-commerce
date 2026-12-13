@@ -32,7 +32,6 @@ export const nav: NavItem[] = [
     to: '/aparencia',
     label: 'Aparência da loja',
     icon: 'store',
-    soon: 'Logo, cores e banner do tema da loja chegam na semana 2.',
   },
   {
     to: '/redes-sociais',

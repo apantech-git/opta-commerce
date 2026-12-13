@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { IMAGE_MODEL, type Image, PRODUCT_MODEL, type Product } from '../catalog/catalog.schemas.js';
 import { apiError, conflict, notFound } from '../common/errors.js';
 import { oid } from '../common/schemas.js';
+import { STORE_MODEL, type Store } from '../stores/store.schema.js';
 
 const ACCEPTED = new Set(['jpeg', 'png', 'webp', 'heif', 'avif']);
 const MAX_SIDE = 2000;
@@ -31,6 +32,7 @@ export class UploadsService {
     private readonly disk: StorageDisk,
     @InjectModel(IMAGE_MODEL) private readonly images: Model<Image>,
     @InjectModel(PRODUCT_MODEL) private readonly products: Model<Product>,
+    @InjectModel(STORE_MODEL) private readonly stores: Model<Store>,
   ) {}
 
   url(key: string) {
@@ -88,6 +90,13 @@ export class UploadsService {
     if (!doc) throw notFound('Imagem não encontrada.');
     if (await this.products.exists({ storeId, 'images.imageId': doc._id })) {
       throw conflict('IMAGE_IN_USE', 'Essa foto está em uso por um produto. Tire-a do produto antes.');
+    }
+    const inAppearance = await this.stores.exists({
+      _id: oid(storeId),
+      $or: [{ 'appearance.logoImageId': doc._id }, { 'appearance.bannerImageId': doc._id }],
+    });
+    if (inAppearance) {
+      throw conflict('IMAGE_IN_USE', 'Essa foto é o logo ou o banner da loja. Troque na Aparência da loja antes.');
     }
     await this.disk.delete(doc.key);
     await this.images.deleteOne({ storeId, _id: doc._id });

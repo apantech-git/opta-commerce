@@ -55,6 +55,8 @@ services:
     restart: unless-stopped
     environment:
       API_URL: http://api:3333/v1
+      # Só o Dashboard pode mandar a aparência em edição para a prévia (/previa).
+      DASHBOARD_ORIGIN: https://${PLATFORM_DOMAIN}
     depends_on:
       - api
 

@@ -1,0 +1,28 @@
+import type { Appearance, ResolvedAppearance } from '@opta/shared'
+import { api } from './api.ts'
+
+/** Aparência da loja como o painel recebe: `saved` diz se o lojista já salvou alguma vez. */
+export type StoreAppearance = ResolvedAppearance & { saved: boolean }
+
+export const getAppearance = () => api<StoreAppearance>('/store/appearance')
+
+export function saveAppearance(a: Appearance) {
+  const body: Appearance = {
+    template: a.template,
+    logoImageId: a.logoImageId,
+    bannerImageId: a.bannerImageId,
+    colors: a.colors,
+    texts: a.texts,
+  }
+  return api<StoreAppearance>('/store/appearance', { method: 'PUT', body })
+}
+
+export type PreviewPage = 'inicio' | 'catalogo' | 'produto'
+
+/** Endereço da prévia ao vivo (a loja renderiza a aparência que o painel manda). */
+export function previewUrl(slug: string, page: PreviewPage = 'inicio') {
+  const q = page === 'inicio' ? '' : `pagina=${page}`
+  return import.meta.env.DEV
+    ? `http://localhost:3000/previa?loja=${slug}${q ? `&${q}` : ''}`
+    : `https://${slug}.serv.optacommerce.com.br/previa${q ? `?${q}` : ''}`
+}

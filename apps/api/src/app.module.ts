@@ -27,6 +27,8 @@ import { type Env, validateEnv } from './config/env.js';
 import { ModelsModule } from './database/models.module.js';
 import { HealthController } from './health/health.controller.js';
 import { StockController, StockService } from './stock/stock.js';
+import { AppearanceController, AppearanceService } from './stores/appearance.js';
+import { StorefrontController, StorefrontService } from './stores/storefront.js';
 import { StoresController } from './stores/stores.controller.js';
 import { StoresService } from './stores/stores.service.js';
 import { UploadsController } from './uploads/uploads.controller.js';
@@ -37,7 +39,17 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 /** Rotas de login e cadastro têm limite próprio, por IP + e-mail. */
 const AUTH_PATHS = new Set(['/v1/auth/login', '/v1/auth/signup']);
-type Req = { path?: string; ip?: string; body?: { email?: unknown } };
+type Req = { path?: string; ip?: string; body?: { email?: unknown }; headers?: Record<string, unknown> };
+
+/**
+ * A loja virtual (Next) chama a API pela rede interna, sem passar pelo Caddy:
+ * todos os clientes dela chegariam com o mesmo IP e esgotariam o limite geral.
+ * Essas chamadas não têm X-Forwarded-For e vêm de IP privado; quem vem de fora
+ * passa pelo Caddy, que sempre preenche o cabeçalho com o IP real.
+ */
+const PRIVATE_IP = /^(127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|::1$|::ffff:(127|10|172|192)\.|f[cd])/;
+const fromStorefront = (req: Req) =>
+  (req.path ?? '').startsWith('/v1/public/storefront/') && !req.headers?.['x-forwarded-for'] && PRIVATE_IP.test(req.ip ?? '');
 
 /** Pasta das fotos: criada se faltar e resolvida pelo caminho real (o disco recusa atalhos e links). */
 function uploadsRoot(dir: string) {
@@ -77,7 +89,7 @@ function uploadsRoot(dir: string) {
 
     ThrottlerModule.forRoot({
       throttlers: [
-        { name: 'default', ttl: minutes(1), limit: 300 },
+        { name: 'default', ttl: minutes(1), limit: 300, skipIf: (ctx) => fromStorefront(ctx.switchToHttp().getRequest<Req>()) },
         {
           name: 'auth',
           ttl: minutes(15),
@@ -89,7 +101,7 @@ function uploadsRoot(dir: string) {
             return `${req.ip}:${email}`;
           },
         },
-        { name: 'burst', ttl: seconds(1), limit: 30 },
+        { name: 'burst', ttl: seconds(1), limit: 30, skipIf: (ctx) => fromStorefront(ctx.switchToHttp().getRequest<Req>()) },
       ],
     }),
 
@@ -109,6 +121,8 @@ function uploadsRoot(dir: string) {
     HealthController,
     AuthController,
     StoresController,
+    AppearanceController,
+    StorefrontController,
     CategoriesController,
     ProductsController,
     StockController,
@@ -126,6 +140,8 @@ function uploadsRoot(dir: string) {
     RefreshCookie,
     AuthService,
     StoresService,
+    AppearanceService,
+    StorefrontService,
     CategoriesService,
     ProductsService,
     StockService,
