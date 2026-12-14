@@ -16,7 +16,7 @@ export function MkHeader({ shell, current, query }: { shell: StoreShell; current
       {(a.texts.announcement || store.whatsapp) && (
         <div className="mk-top">
           <div className="mk-top-inner wrap">
-            <span>{a.texts.announcement}</span>
+            <span data-edit="announcement">{a.texts.announcement}</span>
             {store.whatsapp && (
               <a href={`https://wa.me/55${store.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
                 <Icon name="whatsapp" size={15} /> Atendimento pelo WhatsApp
@@ -62,7 +62,7 @@ export function MkFooter({ shell }: { shell: StoreShell }) {
       <div className="mk-foot-inner wrap">
         <div>
           <Logo name={store.name} url={a.logoUrl} className="mk-logo" onPrimary={a.colors.text} />
-          <p>{a.texts.about}</p>
+          <p data-edit="about">{a.texts.about}</p>
         </div>
         <div className="mk-foot-col">
           <h3>Departamentos</h3>
@@ -120,10 +120,10 @@ export function MercadoHome({ data }: { data: StorefrontData }) {
             <img src={a.bannerUrl} alt="" />
           )}
           <div className="mk-promo-copy">
-            {t.heroEyebrow && <p className="mk-eyebrow">{t.heroEyebrow}</p>}
-            <h1>{t.heroTitle}</h1>
-            {t.heroSubtitle && <p>{t.heroSubtitle}</p>}
-            <a href="#mais" className="mk-btn">
+            {t.heroEyebrow && <p className="mk-eyebrow" data-edit="heroEyebrow">{t.heroEyebrow}</p>}
+            <h1 data-edit="heroTitle">{t.heroTitle}</h1>
+            {t.heroSubtitle && <p data-edit="heroSubtitle">{t.heroSubtitle}</p>}
+            <a href="#mais" className="mk-btn" data-edit="heroCta">
               {t.heroCta}
             </a>
           </div>
@@ -150,7 +150,7 @@ export function MercadoHome({ data }: { data: StorefrontData }) {
 
       <section className="mk-section wrap" id="mais">
         <div className="mk-section-head">
-          <h2>{t.featuredTitle}</h2>
+          <h2 data-edit="featuredTitle">{t.featuredTitle}</h2>
           <Link href="/produtos">Ver todos</Link>
         </div>
         {products.length ? (

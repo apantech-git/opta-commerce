@@ -49,7 +49,7 @@ export function ImFooter({ shell }: { shell: StoreShell }) {
     <footer className="im-foot">
       <div>
         <Logo name={store.name} url={a.logoUrl} className="im-logo im-logo-foot" onPrimary={a.colors.primary} />
-        <p>{a.texts.about}</p>
+        <p data-edit="about">{a.texts.about}</p>
       </div>
       <Contact whatsapp={store.whatsapp} email={store.email} className="im-contact" />
     </footer>
@@ -94,10 +94,10 @@ export function ImpactoHome({ data }: { data: StorefrontData }) {
 
         <div className="im-hero-body">
           <div className="im-hero-copy">
-            {t.heroEyebrow && <p className="im-eyebrow">{t.heroEyebrow}</p>}
-            <h1>{t.heroTitle}</h1>
-            {t.heroSubtitle && <p className="im-sub">{t.heroSubtitle}</p>}
-            <a href="#vitrine" className="im-cta">
+            {t.heroEyebrow && <p className="im-eyebrow" data-edit="heroEyebrow">{t.heroEyebrow}</p>}
+            <h1 data-edit="heroTitle">{t.heroTitle}</h1>
+            {t.heroSubtitle && <p className="im-sub" data-edit="heroSubtitle">{t.heroSubtitle}</p>}
+            <a href="#vitrine" className="im-cta" data-edit="heroCta">
               {t.heroCta}
             </a>
           </div>
@@ -119,7 +119,7 @@ export function ImpactoHome({ data }: { data: StorefrontData }) {
 
       {t.announcement && (
         <div className="im-band">
-          <p>{t.announcement}</p>
+          <p data-edit="announcement">{t.announcement}</p>
         </div>
       )}
 
@@ -146,7 +146,7 @@ export function ImpactoHome({ data }: { data: StorefrontData }) {
 
       <section className="im-shelf wrap" id="vitrine">
         <div className="im-shelf-head">
-          <h2>{t.featuredTitle}</h2>
+          <h2 data-edit="featuredTitle">{t.featuredTitle}</h2>
           <Link href="/produtos">Ver todos</Link>
         </div>
         {shelf.length ? (

@@ -56,7 +56,7 @@ export function EdFooter({ shell }: { shell: StoreShell }) {
             <Contact whatsapp={store.whatsapp} email={store.email} className="ed-contact" />
           </div>
         )}
-        <p className="ed-foot-about">{a.texts.about}</p>
+        <p className="ed-foot-about" data-edit="about">{a.texts.about}</p>
       </div>
       <p className="ed-wordmark" aria-hidden="true">
         {store.name}
@@ -99,10 +99,10 @@ export function EditorialHome({ data }: { data: StorefrontData }) {
           <img src={a.bannerUrl} alt="" className="ed-hero-img" />
         )}
         <div className="ed-hero-copy">
-          {t.heroEyebrow && <p className="ed-hero-eyebrow">{t.heroEyebrow}</p>}
-          <h1>{t.heroTitle}</h1>
-          {t.heroSubtitle && <p className="ed-hero-sub">{t.heroSubtitle}</p>}
-          <a href="#novidades" className="ed-btn">
+          {t.heroEyebrow && <p className="ed-hero-eyebrow" data-edit="heroEyebrow">{t.heroEyebrow}</p>}
+          <h1 data-edit="heroTitle">{t.heroTitle}</h1>
+          {t.heroSubtitle && <p className="ed-hero-sub" data-edit="heroSubtitle">{t.heroSubtitle}</p>}
+          <a href="#novidades" className="ed-btn" data-edit="heroCta">
             {t.heroCta}
           </a>
         </div>
@@ -110,7 +110,7 @@ export function EditorialHome({ data }: { data: StorefrontData }) {
 
       <section className="ed-section wrap" id="novidades">
         <div className="ed-section-head">
-          <h2>{t.featuredTitle}</h2>
+          <h2 data-edit="featuredTitle">{t.featuredTitle}</h2>
           <Link href="/produtos">Ver tudo</Link>
         </div>
         {arrivals.length ? (
@@ -136,7 +136,7 @@ export function EditorialHome({ data }: { data: StorefrontData }) {
           </div>
           <div className="ed-detail-copy">
             <p className="ed-detail-label">{store.name}</p>
-            <p className="ed-detail-text">{t.about}</p>
+            <p className="ed-detail-text" data-edit="about">{t.about}</p>
           </div>
         </section>
       )}

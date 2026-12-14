@@ -28,6 +28,7 @@ const paths = {
   arrowRight: 'M5 12h14M13 6l6 6-6 6',
   arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  pencil: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
   alert: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8v5M12 16.5h.01',
   check: 'M5 12.5 10 17 19 7',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',

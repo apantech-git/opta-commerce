@@ -11,6 +11,7 @@ import {
   type AppearanceIntro,
   TEMPLATE_IDS,
   TEMPLATES,
+  TEXT_FIELDS,
   type TemplateId,
   templateTexts,
 } from '@opta/shared'
@@ -62,6 +63,14 @@ export function AppearancePage() {
     setOpen(s)
     if (s === 'intro') setPage('intro')
     else if (s && page === 'intro') setPage('inicio')
+  }
+
+  /** Texto reescrito direto na prévia: vai para o rascunho e abre a seção dele no editor. */
+  function onEditText(field: keyof AppearanceTexts, value: string) {
+    setDraft((d) => d && { ...d, texts: { ...d.texts, [field]: value } })
+    setStep('edit')
+    const section: Section = field.startsWith('hero') ? 'banner' : 'textos'
+    if (open !== section) openSection(section)
   }
 
   function showPage(p: PreviewPage) {
@@ -178,7 +187,16 @@ export function AppearancePage() {
                 />
               )}
             </aside>
-            <Preview slug={slug} draft={draft} page={page} onPage={showPage} changed={changed} onDiscard={() => setDraft(toDraft(saved))} />
+            <Preview
+              slug={slug}
+              draft={draft}
+              page={page}
+              onPage={showPage}
+              editable={owner}
+              onEdit={onEditText}
+              changed={changed}
+              onDiscard={() => setDraft(toDraft(saved))}
+            />
           </div>
         </>
       )}
@@ -760,6 +778,8 @@ function Preview({
   draft,
   page,
   onPage,
+  editable,
+  onEdit,
   changed,
   onDiscard,
 }: {
@@ -767,6 +787,9 @@ function Preview({
   draft: Draft
   page: PreviewPage
   onPage: (p: PreviewPage) => void
+  /** O lojista pode reescrever os textos clicando neles na prévia. */
+  editable: boolean
+  onEdit: (field: keyof AppearanceTexts, value: string) => void
   changed: boolean
   onDiscard: () => void
 }) {
@@ -787,25 +810,38 @@ function Preview({
     return () => ro.disconnect()
   }, [])
 
-  // A loja avisa quando está pronta para receber a aparência.
+  // O texto digitado na prévia chega aqui; a referência evita refazer o ouvinte a cada letra.
+  const edit = useRef(onEdit)
+  useEffect(() => {
+    edit.current = onEdit
+  }, [onEdit])
+
+  // A loja avisa quando está pronta para receber a aparência, e manda os textos reescritos nela.
   useEffect(() => {
     function onMessage(e: MessageEvent) {
-      if (e.origin === origin && e.data?.type === 'opta:ready') setReady((n) => n + 1)
+      if (e.origin !== origin) return
+      if (e.data?.type === 'opta:ready') setReady((n) => n + 1)
+      if (e.data?.type === 'opta:edit') {
+        const { field, value } = e.data as { field: unknown; value: unknown }
+        if (typeof field !== 'string' || !Object.hasOwn(TEXT_FIELDS, field) || typeof value !== 'string') return
+        const key = field as keyof AppearanceTexts
+        edit.current(key, value.slice(0, TEXT_FIELDS[key].max))
+      }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [origin])
-
-  useEffect(() => {
-    if (!ready || !frame.current?.contentWindow) return
-    frame.current.contentWindow.postMessage({ type: 'opta:appearance', appearance: draft }, origin)
-  }, [ready, draft, origin])
 
   // A loja é desenhada na largura real (computador ou celular) e reduzida para caber no quadro.
   const width = WIDTH[device]
   const inset = device === 'mobile' ? 20 : 0
   const scale = size.w ? Math.min(1, (size.w - inset * 2) / width) : 1
   const height = size.h ? (size.h - inset * 2) / scale : 760
+
+  useEffect(() => {
+    if (!ready || !frame.current?.contentWindow) return
+    frame.current.contentWindow.postMessage({ type: 'opta:appearance', appearance: draft, scale, editable }, origin)
+  }, [ready, draft, origin, scale, editable])
 
   return (
     <section className="card ap-preview" aria-label="Prévia da loja">
@@ -830,6 +866,12 @@ function Preview({
           value={device}
           onChange={setDevice}
         />
+        {editable && page !== 'intro' && (
+          <span className="ap-preview-tip">
+            <Icon name="pencil" size={14} />
+            Clique num texto da loja para reescrever
+          </span>
+        )}
         {changed ? (
           <span className="ap-unsaved">
             <i aria-hidden="true" />

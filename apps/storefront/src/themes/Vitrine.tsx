@@ -44,7 +44,7 @@ export function VtFooter({ shell }: { shell: StoreShell }) {
     <footer className="vt-foot">
       <div className="vt-foot-brand">
         <Logo name={store.name} url={a.logoUrl} className="vt-logo" onPrimary={a.colors.primary} />
-        <p>{a.texts.about}</p>
+        <p data-edit="about">{a.texts.about}</p>
       </div>
       <Contact whatsapp={store.whatsapp} email={store.email} className="vt-contact" />
     </footer>
@@ -87,9 +87,9 @@ export function VitrineHome({ data }: { data: StorefrontData }) {
           <img src={heroImage} alt="" className="vt-hero-img" />
         )}
         <div className="vt-hero-top">
-          {t.heroEyebrow && <p className="vt-eyebrow">{t.heroEyebrow}</p>}
-          <h1>{t.heroTitle}</h1>
-          {t.heroSubtitle && <p className="vt-sub">{t.heroSubtitle}</p>}
+          {t.heroEyebrow && <p className="vt-eyebrow" data-edit="heroEyebrow">{t.heroEyebrow}</p>}
+          <h1 data-edit="heroTitle">{t.heroTitle}</h1>
+          {t.heroSubtitle && <p className="vt-sub" data-edit="heroSubtitle">{t.heroSubtitle}</p>}
         </div>
         <div className="vt-hero-bottom">
           {from != null && (
@@ -97,7 +97,7 @@ export function VitrineHome({ data }: { data: StorefrontData }) {
               A partir de <strong>{price(from)}</strong>
             </p>
           )}
-          <a href="#destaques" className="vt-cta">
+          <a href="#destaques" className="vt-cta" data-edit="heroCta">
             {t.heroCta} <Icon name="arrow" size={18} />
           </a>
         </div>
@@ -131,7 +131,7 @@ export function VitrineHome({ data }: { data: StorefrontData }) {
 
       <section className="vt-section" id="destaques">
         <div className="vt-section-head">
-          <h2>{t.featuredTitle}</h2>
+          <h2 data-edit="featuredTitle">{t.featuredTitle}</h2>
           <Link href="/produtos">Ver todos</Link>
         </div>
         {products.length ? (

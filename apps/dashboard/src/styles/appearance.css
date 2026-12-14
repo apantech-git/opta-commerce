@@ -1196,3 +1196,12 @@
   color: var(--muted);
   font-size: 11px;
 }
+
+/* Dica de edição direta na prévia. */
+.ap-preview-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}

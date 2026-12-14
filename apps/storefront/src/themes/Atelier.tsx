@@ -42,7 +42,7 @@ export function AtFooter({ shell }: { shell: StoreShell }) {
       <div className="at-foot-inner wrap">
         <div className="at-foot-brand">
           <p className="at-foot-name">{store.name}</p>
-          <p>{a.texts.about}</p>
+          <p data-edit="about">{a.texts.about}</p>
         </div>
         <div className="at-foot-links">
           <Link href="/produtos">Toda a coleção</Link>
@@ -87,14 +87,14 @@ export function AtelierHome({ data }: { data: StorefrontData }) {
       <div className="at-split">
         <aside className="at-panel">
           <div className="at-panel-copy">
-            {t.heroEyebrow && <p className="at-eyebrow">{t.heroEyebrow}</p>}
-            <h1>{t.heroTitle}</h1>
-            {t.heroSubtitle && <p className="at-sub">{t.heroSubtitle}</p>}
-            <a href="#colecao" className="at-cta">
+            {t.heroEyebrow && <p className="at-eyebrow" data-edit="heroEyebrow">{t.heroEyebrow}</p>}
+            <h1 data-edit="heroTitle">{t.heroTitle}</h1>
+            {t.heroSubtitle && <p className="at-sub" data-edit="heroSubtitle">{t.heroSubtitle}</p>}
+            <a href="#colecao" className="at-cta" data-edit="heroCta">
               {t.heroCta} <Icon name="right" size={18} />
             </a>
           </div>
-          {t.about && <p className="at-panel-about">{t.about}</p>}
+          {t.about && <p className="at-panel-about" data-edit="about">{t.about}</p>}
         </aside>
 
         <div className="at-flow" id="colecao">
@@ -103,7 +103,7 @@ export function AtelierHome({ data }: { data: StorefrontData }) {
             <img src={cover} alt="" className="at-cover" />
           )}
           <div className="at-flow-head">
-            <h2>{t.featuredTitle}</h2>
+            <h2 data-edit="featuredTitle">{t.featuredTitle}</h2>
             <Link href="/produtos">Ver tudo</Link>
           </div>
           {flow.length ? (

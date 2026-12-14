@@ -33,6 +33,17 @@ export type AppearanceTexts = {
   about: string;
 };
 
+/** Nome de cada texto (como o lojista vê no editor), o limite de caracteres e se pode ficar vazio. */
+export const TEXT_FIELDS: Record<keyof AppearanceTexts, { label: string; max: number; required: boolean; multiline: boolean }> = {
+  announcement: { label: 'Faixa de aviso', max: 120, required: false, multiline: false },
+  heroEyebrow: { label: 'Chamada do banner', max: 40, required: false, multiline: false },
+  heroTitle: { label: 'Título do banner', max: 80, required: true, multiline: true },
+  heroSubtitle: { label: 'Texto do banner', max: 220, required: false, multiline: true },
+  heroCta: { label: 'Botão do banner', max: 28, required: true, multiline: false },
+  featuredTitle: { label: 'Título da vitrine', max: 50, required: true, multiline: false },
+  about: { label: 'Sobre a loja', max: 400, required: false, multiline: true },
+};
+
 /** Efeitos de entrada da intro (a tela com a logo que abre a loja). */
 export const INTRO_ANIMATIONS = ['fade', 'zoom', 'rise', 'focus', 'curtain'] as const;
 export type IntroAnimation = (typeof INTRO_ANIMATIONS)[number];

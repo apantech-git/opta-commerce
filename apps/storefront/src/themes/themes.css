@@ -3309,3 +3309,107 @@ html[data-intro='seen'] .intro:not(.intro-preview) {
     animation-duration: 0.2s;
   }
 }
+
+/* ======================================================================
+   Prévia do painel: textos clicáveis e a caixa para reescrevê-los.
+   --pe-s é quanto o painel reduz a prévia; as medidas compensam por ela.
+   ====================================================================== */
+.pe-on [data-edit] {
+  cursor: text;
+  border-radius: 2px;
+  outline: calc(1.5px / var(--pe-s, 1)) dashed transparent;
+  outline-offset: calc(4px / var(--pe-s, 1));
+  transition: outline-color 0.15s ease;
+}
+.pe-on [data-edit]:hover {
+  outline-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+.pe-on [data-editing] {
+  outline: calc(2px / var(--pe-s, 1)) solid #2563eb;
+}
+.pe-pop {
+  position: absolute;
+  z-index: 3000;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  color: #18181b;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 16px 40px rgb(0 0 0 / 0.22);
+  font: 400 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  transform-origin: top left;
+}
+.pe-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.pe-head strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pe-head span {
+  color: #71717a;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pe-pop input,
+.pe-pop textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.pe-pop input:focus,
+.pe-pop textarea:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: -1px;
+  border-color: transparent;
+}
+.pe-note {
+  margin: 0;
+  color: #71717a;
+  font-size: 12px;
+}
+.pe-error {
+  color: #b42318;
+}
+.pe-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pe-pop button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  font: 600 13px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+.pe-pop .pe-ghost {
+  background: #f4f4f5;
+  color: #18181b;
+}
+.pe-pop .pe-primary {
+  background: #18181b;
+  color: #fff;
+}
+.pe-pop .pe-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pe-pop button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

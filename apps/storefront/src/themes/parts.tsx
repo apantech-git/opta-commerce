@@ -114,7 +114,11 @@ export function Contact({ whatsapp, email, className }: { whatsapp: string | nul
 
 /** Faixa de aviso do topo (some se o texto estiver vazio). */
 export function Announcement({ text, className }: { text: string; className?: string }) {
-  return text ? <div className={className}>{text}</div> : null;
+  return text ? (
+    <div className={className} data-edit="announcement">
+      {text}
+    </div>
+  ) : null;
 }
 
 
