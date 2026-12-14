@@ -5,6 +5,10 @@ import {
   contrast,
   HEX_COLOR,
   inkOn,
+  INTRO_ANIMATION_INFO,
+  INTRO_ANIMATIONS,
+  INTRO_SECONDS,
+  type AppearanceIntro,
   TEMPLATE_IDS,
   TEMPLATES,
   type TemplateId,
@@ -30,6 +34,7 @@ const toDraft = (a: StoreAppearance): Draft => ({
   bannerImageId: a.bannerImageId,
   colors: { ...a.colors },
   texts: { ...a.texts },
+  intro: { ...a.intro },
   logoUrl: a.logoUrl,
   bannerUrl: a.bannerUrl,
 })
@@ -49,6 +54,23 @@ export function AppearancePage() {
   const [loadError, setLoadError] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
+  // Seção aberta no editor e página da prévia andam juntas: abrir a Intro mostra a intro.
+  const [open, setOpen] = useState<Section | null>('logo')
+  const [page, setPage] = useState<PreviewPage>('inicio')
+
+  function openSection(s: Section | null) {
+    setOpen(s)
+    if (s === 'intro') setPage('intro')
+    else if (s && page === 'intro') setPage('inicio')
+  }
+
+  function showPage(p: PreviewPage) {
+    setPage(p)
+    if (p === 'intro') {
+      setStep('edit')
+      setOpen('intro')
+    }
+  }
 
   useEffect(() => {
     getAppearance()
@@ -85,6 +107,8 @@ export function AppearancePage() {
       if (err instanceof ApiError && Object.keys(err.fields).length) {
         setErrors(err.fields)
         setStep('edit')
+        // Abre a seção do primeiro campo com problema.
+        openSection(sectionOf(Object.keys(err.fields)[0]!))
         toast('Confira os campos marcados.')
       } else {
         toast(err instanceof ApiError ? err.message : 'Não foi possível salvar agora.')
@@ -143,10 +167,18 @@ export function AppearancePage() {
                   onNext={() => setStep('edit')}
                 />
               ) : (
-                <Editor draft={draft} setDraft={setDraft} errors={errors} disabled={!owner} onChangeModel={() => setStep('model')} />
+                <Editor
+                  draft={draft}
+                  setDraft={setDraft}
+                  errors={errors}
+                  disabled={!owner}
+                  open={open}
+                  onOpen={openSection}
+                  onChangeModel={() => setStep('model')}
+                />
               )}
             </aside>
-            <Preview slug={slug} draft={draft} changed={changed} onDiscard={() => setDraft(toDraft(saved))} />
+            <Preview slug={slug} draft={draft} page={page} onPage={showPage} changed={changed} onDiscard={() => setDraft(toDraft(saved))} />
           </div>
         </>
       )}
@@ -340,47 +372,41 @@ function MiniStore({ template, colors }: { template: TemplateId; colors: Appeara
 // ---------- Etapa 2: personalizar ----------
 
 type SetDraft = React.Dispatch<React.SetStateAction<Draft | null>>
-type Section = 'logo' | 'cores' | 'banner' | 'textos'
+type Section = 'logo' | 'cores' | 'banner' | 'textos' | 'intro'
+
+/** Em que seção do editor fica cada campo (para abrir a certa quando o salvar recusa). */
+function sectionOf(field: string): Section {
+  if (field.startsWith('colors')) return 'cores'
+  if (field === 'logoImageId') return 'logo'
+  if (field.startsWith('intro')) return 'intro'
+  if (/^(bannerImageId|texts\.hero)/.test(field)) return 'banner'
+  return 'textos'
+}
 
 function Editor({
   draft,
   setDraft,
   errors,
   disabled,
+  open,
+  onOpen,
   onChangeModel,
 }: {
   draft: Draft
   setDraft: SetDraft
   errors: Record<string, string>
   disabled: boolean
+  open: Section | null
+  onOpen: (s: Section | null) => void
   onChangeModel: () => void
 }) {
-  const [open, setOpen] = useState<Section | null>('logo')
   const setColors = (c: Partial<AppearanceColors>) => setDraft((d) => d && { ...d, colors: { ...d.colors, ...c } })
   const setTexts = (t: Partial<AppearanceTexts>) => setDraft((d) => d && { ...d, texts: { ...d.texts, ...t } })
   const palettes = TEMPLATES[draft.template].palettes
   const lowContrast = contrast(draft.colors.text, draft.colors.background) < 4.5
   const has = (prefix: string) => Object.keys(errors).some((k) => k === prefix || k.startsWith(`${prefix}.`))
 
-  // Erro ao salvar: abre a seção do primeiro campo com problema.
-  const firstError = Object.keys(errors)[0]
-  const [lastError, setLastError] = useState(firstError)
-  if (firstError !== lastError) {
-    setLastError(firstError)
-    if (firstError) {
-      setOpen(
-        firstError.startsWith('colors')
-          ? 'cores'
-          : firstError === 'logoImageId'
-            ? 'logo'
-            : /^(bannerImageId|texts\.hero)/.test(firstError)
-              ? 'banner'
-              : 'textos',
-      )
-    }
-  }
-
-  const toggle = (s: Section) => setOpen((o) => (o === s ? null : s))
+  const toggle = (s: Section) => onOpen(open === s ? null : s)
 
   return (
     <div className="ap-panel">
@@ -490,8 +516,118 @@ function Editor({
           <TextField label="Título da vitrine" max={50} value={draft.texts.featuredTitle} onChange={(v) => setTexts({ featuredTitle: v })} error={errors['texts.featuredTitle']} />
           <TextField label="Sobre a loja" max={400} multiline value={draft.texts.about} onChange={(v) => setTexts({ about: v })} error={errors['texts.about']} hint="Um parágrafo curto, mostrado no rodapé." />
         </Accordion>
+
+        <Accordion
+          title="Intro"
+          summary={draft.intro.enabled ? `${INTRO_ANIMATION_INFO[draft.intro.animation].name}, ${secondsLabel(draft.intro.seconds)}` : 'Desligada'}
+          open={open === 'intro'}
+          onToggle={() => toggle('intro')}
+          invalid={has('intro')}
+        >
+          <IntroEditor draft={draft} setDraft={setDraft} errors={errors} />
+        </Accordion>
       </fieldset>
     </div>
+  )
+}
+
+const secondsLabel = (s: number) => `${s.toFixed(1).replace('.', ',')} s`
+
+/** Tela de abertura da loja: liga e desliga, efeito de entrada, frase, fundo e tempo. */
+function IntroEditor({ draft, setDraft, errors }: { draft: Draft; setDraft: SetDraft; errors: Record<string, string> }) {
+  const intro = draft.intro
+  const set = (i: Partial<AppearanceIntro>) => setDraft((d) => d && { ...d, intro: { ...d.intro, ...i } })
+  const bg = intro.background === 'primary' ? draft.colors.primary : draft.colors.background
+  const ink = intro.background === 'primary' ? inkOn(draft.colors.primary) : draft.colors.text
+  const backgrounds = [
+    { id: 'primary', label: 'Cor principal', color: draft.colors.primary },
+    { id: 'background', label: 'Fundo da loja', color: draft.colors.background },
+  ] as const
+
+  return (
+    <>
+      <p className="ap-help">A tela com a sua logo que abre a loja. Aparece uma vez por visita, e um toque do cliente pula.</p>
+      <label className="check">
+        <input type="checkbox" checked={intro.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+        <span className="check-box" aria-hidden="true">
+          <Icon name="check" size={14} strokeWidth={2.6} />
+        </span>
+        Mostrar a intro ao abrir a loja
+      </label>
+
+      {/* Desligada: as opções ficam travadas (e a prévia para), mas guardam o que foi escolhido. */}
+      <fieldset className="ap-intro-options" disabled={!intro.enabled}>
+        <div className="field">
+          <span className="field-label">Efeito de entrada</span>
+          <div className="ap-anims" role="radiogroup" aria-label="Efeito de entrada">
+            {INTRO_ANIMATIONS.map((id) => {
+              const info = INTRO_ANIMATION_INFO[id]
+              return (
+                <button key={id} type="button" role="radio" aria-checked={intro.animation === id} className="ap-anim" data-anim={id} onClick={() => set({ animation: id })}>
+                  <span className="ap-anim-demo" style={{ background: bg, color: ink }} aria-hidden="true">
+                    {draft.logoUrl ? <img src={draft.logoUrl} alt="" data-invert={(intro.background === 'primary' && ink === '#ffffff') || undefined} /> : <b />}
+                    <i />
+                  </span>
+                  <span className="ap-anim-text">
+                    <strong>{info.name}</strong>
+                    <small>{info.description}</small>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <TextField
+          label="Frase"
+          max={80}
+          value={intro.text}
+          onChange={(v) => set({ text: v })}
+          error={errors['intro.text']}
+          hint="Aparece abaixo da logo. Ex.: Feito à mão em Campinas. Vazio, mostra “Carregando a loja”."
+        />
+
+        <div className="field">
+          <span className="field-label">Fundo</span>
+          <div className="ap-palettes" role="radiogroup" aria-label="Fundo da intro">
+            {backgrounds.map((b) => (
+              <button key={b.id} type="button" role="radio" aria-checked={intro.background === b.id} className="ap-palette" onClick={() => set({ background: b.id })}>
+                <span className="ap-swatches">
+                  <i style={{ background: b.color }} />
+                </span>
+                {b.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field ap-seconds" data-invalid={errors['intro.seconds'] ? '' : undefined}>
+          <div className="field-label-row">
+            <label htmlFor="ap-intro-seconds">Tempo na tela</label>
+            <output htmlFor="ap-intro-seconds" className="num">
+              {secondsLabel(intro.seconds)}
+            </output>
+          </div>
+          <input
+            id="ap-intro-seconds"
+            type="range"
+            min={INTRO_SECONDS.min}
+            max={INTRO_SECONDS.max}
+            step={INTRO_SECONDS.step}
+            value={intro.seconds}
+            aria-valuetext={secondsLabel(intro.seconds)}
+            style={{ '--p': `${((intro.seconds - INTRO_SECONDS.min) / (INTRO_SECONDS.max - INTRO_SECONDS.min)) * 100}%` } as CSSProperties}
+            onChange={(e) => set({ seconds: Math.round(Number(e.target.value) * 10) / 10 })}
+          />
+          <div className="ap-seconds-scale" aria-hidden="true">
+            {[1, 2, 3, 4].map((n) => (
+              <span key={n}>{n} s</span>
+            ))}
+          </div>
+          {errors['intro.seconds'] ? <span className="field-error">{errors['intro.seconds']}</span> : <span className="field-hint">Quanto tempo a logo fica na tela antes de mostrar a loja.</span>}
+        </div>
+      </fieldset>
+    </>
   )
 }
 
@@ -619,11 +755,24 @@ function ImageField({ kind, url, onChange, error }: { kind: 'logo' | 'banner'; u
 type Device = 'desktop' | 'mobile'
 const WIDTH: Record<Device, number> = { desktop: 1280, mobile: 390 }
 
-function Preview({ slug, draft, changed, onDiscard }: { slug: string; draft: Draft; changed: boolean; onDiscard: () => void }) {
+function Preview({
+  slug,
+  draft,
+  page,
+  onPage,
+  changed,
+  onDiscard,
+}: {
+  slug: string
+  draft: Draft
+  page: PreviewPage
+  onPage: (p: PreviewPage) => void
+  changed: boolean
+  onDiscard: () => void
+}) {
   const frame = useRef<HTMLIFrameElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [device, setDevice] = useState<Device>('desktop')
-  const [page, setPage] = useState<PreviewPage>('inicio')
   const [size, setSize] = useState({ w: 0, h: 0 })
   // Conta os avisos de 'pronta' da loja: a cada recarga do iframe, manda a aparência de novo.
   const [ready, setReady] = useState(0)
@@ -664,12 +813,13 @@ function Preview({ slug, draft, changed, onDiscard }: { slug: string; draft: Dra
         <Segmented
           label="Página da prévia"
           options={[
+            { value: 'intro', label: 'Intro' },
             { value: 'inicio', label: 'Início' },
             { value: 'catalogo', label: 'Catálogo' },
             { value: 'produto', label: 'Produto' },
           ]}
           value={page}
-          onChange={setPage}
+          onChange={onPage}
         />
         <Segmented
           label="Tamanho da prévia"

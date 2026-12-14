@@ -16,10 +16,18 @@ export const metadata: Metadata = {
   description: 'Loja virtual feita com o Opta Commerce.',
 };
 
+// Quem já viu a intro nesta visita: marca o <html> antes da página aparecer,
+// para a intro não piscar na tela (o CSS a esconde com data-intro="seen").
+const INTRO_SEEN = "try{if(sessionStorage.getItem('opta-intro'))document.documentElement.dataset.intro='seen'}catch(e){}";
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   const fonts = [editorial, impactoDisplay, impacto, vitrine, atelier, mercado].map((f) => f.variable).join(' ');
   return (
-    <html lang="pt-BR" className={fonts}>
+    // O script acima muda o <html> antes do React assumir a página.
+    <html lang="pt-BR" className={fonts} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SEEN }} />
+      </head>
       <body>{children}</body>
     </html>
   );

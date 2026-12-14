@@ -6,7 +6,8 @@ import { type PreviewData, PreviewFrame } from './PreviewFrame';
 /**
  * Prévia para o editor de aparência do Dashboard: carrega a loja publicada e
  * troca a aparência pela que o lojista está editando (via postMessage).
- * `?pagina=catalogo` ou `?pagina=produto` mostram essas páginas no lugar do início.
+ * `?pagina=catalogo` ou `?pagina=produto` mostram essas páginas no lugar do início;
+ * `?pagina=intro` mostra a intro repetindo por cima do início.
  */
 export default function Page({ searchParams }: PageProps<'/previa'>) {
   return (
@@ -23,6 +24,7 @@ async function load(slug: string, page: string | undefined): Promise<PreviewData
   }
   const home = await loadStorefront(slug);
   if (!home) return null;
+  if (page === 'intro') return { view: 'intro', data: home };
   if (page === 'produto') {
     // O primeiro produto com foto, para a prévia mostrar a página cheia.
     const first = home.products.find((p) => p.image) ?? home.products[0];

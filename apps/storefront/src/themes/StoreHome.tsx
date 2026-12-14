@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { StorefrontData, StoreProduct, StoreShell } from '@/lib/storefront';
 import { AtCard, AtelierHome, AtFooter, AtHeader } from './Atelier';
 import { EdCard, EdFooter, EdHeader, EditorialHome } from './Editorial';
+import { Intro } from './Intro';
 import { ImCard, ImFooter, ImpactoHome, ImTop } from './Impacto';
 import { MercadoHome, MkCard, MkFooter, MkHeader } from './Mercado';
 import { themeVars } from './parts';
@@ -30,21 +31,23 @@ const THEMES: Record<TemplateId, Theme> = {
 
 export const themeOf = (shell: StoreShell) => THEMES[shell.appearance.template] ?? THEMES.editorial;
 
-/** Página inicial da loja no modelo escolhido, com as cores dela. */
-export function StoreHome({ data }: { data: StorefrontData }) {
+/** Página inicial da loja no modelo escolhido, com as cores dela. `intro={false}` na prévia do painel. */
+export function StoreHome({ data, intro = true }: { data: StorefrontData; intro?: boolean }) {
   const { Home } = themeOf(data);
   return (
     <div className={`theme theme-${data.appearance.template}`} style={themeVars(data.appearance.colors)}>
+      {intro && <Intro name={data.store.name} appearance={data.appearance} />}
       <Home data={data} />
     </div>
   );
 }
 
 /** Páginas internas (catálogo, produto, sacola): cabeçalho e rodapé do modelo em volta do conteúdo. */
-export function StoreFrame({ shell, nav, children }: { shell: StoreShell; nav?: NavState; children: ReactNode }) {
+export function StoreFrame({ shell, nav, intro = true, children }: { shell: StoreShell; nav?: NavState; intro?: boolean; children: ReactNode }) {
   const { scope, Header, Footer } = themeOf(shell);
   return (
     <div className={`theme theme-${shell.appearance.template}`} style={themeVars(shell.appearance.colors)}>
+      {intro && <Intro name={shell.store.name} appearance={shell.appearance} />}
       <div className={`${scope} frame`}>
         <Header shell={shell} {...nav} />
         <main className="sp wrap">{children}</main>

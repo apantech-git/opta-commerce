@@ -715,7 +715,8 @@
   cursor: pointer;
 }
 
-.ap-palette[aria-pressed='true'] {
+.ap-palette[aria-pressed='true'],
+.ap-palette[aria-checked='true'] {
   border-color: var(--ink);
   box-shadow: 0 0 0 1px var(--ink);
 }
@@ -976,4 +977,222 @@
   .ap-step {
     border-radius: var(--r-lg);
   }
+}
+
+/* ---------- Intro: efeitos de entrada ---------- */
+.ap-anims {
+  display: grid;
+  gap: 8px;
+}
+
+.ap-anim {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-fast, 0.15s) ease;
+}
+
+.ap-anim:hover {
+  border-color: var(--ink);
+}
+
+.ap-anim[aria-checked='true'] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.ap-anim-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ap-anim-text strong {
+  font-size: 13px;
+}
+
+.ap-anim-text small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* Miniatura: a "logo" e o traço repetem o efeito enquanto o cursor está em cima ou quando está escolhido. */
+.ap-anim-demo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 52px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.ap-anim-demo b {
+  width: 30px;
+  height: 10px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.ap-anim-demo img {
+  max-width: 48px;
+  max-height: 20px;
+  object-fit: contain;
+}
+
+.ap-anim-demo img[data-invert] {
+  filter: brightness(0) invert(1);
+}
+
+.ap-anim-demo i {
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.ap-anim:is(:hover, [aria-checked='true']) .ap-anim-demo > :first-child {
+  animation: 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both;
+}
+
+.ap-anim[data-anim='fade'] .ap-anim-demo > :first-child {
+  animation-name: ap-demo-fade;
+}
+.ap-anim[data-anim='zoom'] .ap-anim-demo > :first-child {
+  animation-name: ap-demo-zoom;
+}
+.ap-anim[data-anim='rise'] .ap-anim-demo > :first-child {
+  animation-name: ap-demo-rise;
+}
+.ap-anim[data-anim='focus'] .ap-anim-demo > :first-child {
+  animation-name: ap-demo-focus;
+}
+.ap-anim[data-anim='curtain'] .ap-anim-demo > :first-child {
+  animation-name: ap-demo-wipe;
+}
+
+@keyframes ap-demo-fade {
+  0% { opacity: 0; }
+  40%, 100% { opacity: 1; }
+}
+@keyframes ap-demo-zoom {
+  0% { opacity: 0; transform: scale(0.4); }
+  40%, 100% { opacity: 1; transform: none; }
+}
+@keyframes ap-demo-rise {
+  0% { opacity: 0; transform: translateY(12px); }
+  40%, 100% { opacity: 1; transform: none; }
+}
+@keyframes ap-demo-focus {
+  0% { opacity: 0; filter: blur(6px); transform: scale(1.15); }
+  45%, 100% { opacity: 1; filter: none; transform: none; }
+}
+@keyframes ap-demo-wipe {
+  0% { clip-path: inset(100% 0 0 0); }
+  40%, 100% { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-anim .ap-anim-demo > :first-child {
+    animation: none !important;
+  }
+}
+
+/* Opções da intro: desligada, ficam apagadas e sem clique. */
+.ap-intro-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  transition: opacity var(--t-fast, 0.15s) ease;
+}
+
+.ap-intro-options:disabled {
+  opacity: 0.45;
+}
+
+.ap-intro-options:disabled * {
+  cursor: not-allowed;
+}
+
+.ap-intro-options:disabled .ap-anim-demo > :first-child {
+  animation: none !important;
+}
+
+/* Barra de segundos da intro. */
+.ap-seconds output {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ap-seconds input[type='range'] {
+  width: 100%;
+  height: 22px;
+  margin: 4px 0 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.ap-seconds input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--ink) var(--p), var(--line-2) var(--p));
+}
+
+.ap-seconds input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--ink) var(--p), var(--line-2) var(--p));
+}
+
+.ap-seconds input[type='range']::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  appearance: none;
+}
+
+.ap-seconds input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.ap-seconds input[type='range']:focus-visible {
+  outline: none;
+}
+
+.ap-seconds input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 5px color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+.ap-seconds-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
 }

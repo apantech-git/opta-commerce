@@ -5,10 +5,13 @@ import { useEffect, useState } from 'react';
 import type { CatalogData, ProductData, StorefrontData } from '@/lib/storefront';
 import { CatalogView } from '@/store/CatalogView';
 import { ProductView } from '@/store/ProductView';
+import { IntroLoop } from '@/themes/Intro';
+import { themeVars } from '@/themes/parts';
 import { StoreFrame, StoreHome } from '@/themes/StoreHome';
 
 export type PreviewData =
   | { view: 'home'; data: StorefrontData }
+  | { view: 'intro'; data: StorefrontData }
   | { view: 'catalog'; data: CatalogData }
   | { view: 'product'; data: ProductData };
 
@@ -38,19 +41,29 @@ export function PreviewFrame({ initial, origin }: { initial: PreviewData; origin
   if (initial.view === 'catalog') {
     const data = { ...initial.data, appearance };
     page = (
-      <StoreFrame shell={data} nav={{ current: 'all' }}>
+      <StoreFrame shell={data} nav={{ current: 'all' }} intro={false}>
         <CatalogView data={data} />
       </StoreFrame>
     );
   } else if (initial.view === 'product') {
     const data = { ...initial.data, appearance };
     page = (
-      <StoreFrame shell={data} nav={{ current: data.product.categories[0]?.slug }}>
+      <StoreFrame shell={data} nav={{ current: data.product.categories[0]?.slug }} intro={false}>
         <ProductView data={data} />
       </StoreFrame>
     );
+  } else if (initial.view === 'intro') {
+    // A intro repete por cima do início, para ver a entrada e a saída revelando a loja.
+    page = (
+      <>
+        <StoreHome data={{ ...initial.data, appearance }} intro={false} />
+        <div className={`theme-${appearance.template}`} style={themeVars(appearance.colors)}>
+          <IntroLoop name={initial.data.store.name} appearance={appearance} />
+        </div>
+      </>
+    );
   } else {
-    page = <StoreHome data={{ ...initial.data, appearance }} />;
+    page = <StoreHome data={{ ...initial.data, appearance }} intro={false} />;
   }
 
   return (

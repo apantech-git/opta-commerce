@@ -13,11 +13,12 @@ export function saveAppearance(a: Appearance) {
     bannerImageId: a.bannerImageId,
     colors: a.colors,
     texts: a.texts,
+    intro: a.intro,
   }
   return api<StoreAppearance>('/store/appearance', { method: 'PUT', body })
 }
 
-export type PreviewPage = 'inicio' | 'catalogo' | 'produto'
+export type PreviewPage = 'intro' | 'inicio' | 'catalogo' | 'produto'
 
 /** Endereço da prévia ao vivo (a loja renderiza a aparência que o painel manda). */
 export function previewUrl(slug: string, page: PreviewPage = 'inicio') {

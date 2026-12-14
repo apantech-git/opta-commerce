@@ -34,6 +34,8 @@ const AppearanceSchema = new Schema(
       featuredTitle: String,
       about: String,
     },
+    /** Tela de abertura (logo + frase). Lojas salvas antes dela usam o padrão. */
+    intro: { enabled: Boolean, animation: String, text: String, background: String, seconds: Number },
     updatedAt: Date,
   },
   { _id: false },

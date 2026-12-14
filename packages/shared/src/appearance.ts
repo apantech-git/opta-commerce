@@ -33,12 +33,51 @@ export type AppearanceTexts = {
   about: string;
 };
 
+/** Efeitos de entrada da intro (a tela com a logo que abre a loja). */
+export const INTRO_ANIMATIONS = ['fade', 'zoom', 'rise', 'focus', 'curtain'] as const;
+export type IntroAnimation = (typeof INTRO_ANIMATIONS)[number];
+
+/** Tempo da intro na tela, em segundos (o lojista escolhe numa barra). */
+export const INTRO_SECONDS = { min: 1, max: 4, step: 0.1, default: 2.2 } as const;
+
+/** Segundos válidos: dentro do intervalo, com uma casa decimal. */
+export const introSeconds = (v: unknown): number => {
+  const n = typeof v === 'number' && Number.isFinite(v) ? v : INTRO_SECONDS.default;
+  return Math.round(Math.min(INTRO_SECONDS.max, Math.max(INTRO_SECONDS.min, n)) * 10) / 10;
+};
+
+export const INTRO_BACKGROUNDS = ['primary', 'background'] as const;
+export type IntroBackground = (typeof INTRO_BACKGROUNDS)[number];
+
+export type AppearanceIntro = {
+  /** Mostra a intro na primeira página que o cliente abre em cada visita. */
+  enabled: boolean;
+  animation: IntroAnimation;
+  /** Frase abaixo da logo. Vazio mostra a mensagem de carregamento. */
+  text: string;
+  /** Fundo da intro: a cor principal ou o fundo da loja. */
+  background: IntroBackground;
+  /** Quanto tempo fica na tela antes de sair, de 1 a 4 segundos. */
+  seconds: number;
+};
+
+export const INTRO_ANIMATION_INFO: Record<IntroAnimation, { name: string; description: string }> = {
+  fade: { name: 'Suave', description: 'A logo e o texto aparecem devagar.' },
+  zoom: { name: 'Aproximar', description: 'A logo cresce até o tamanho certo.' },
+  rise: { name: 'Subir', description: 'Logo e texto sobem, um depois do outro.' },
+  focus: { name: 'Foco', description: 'Começa desfocada e entra em foco.' },
+  curtain: { name: 'Cortina', description: 'No fim, a tela sobe e revela a loja.' },
+};
+
+export const defaultIntro = (): AppearanceIntro => ({ enabled: true, animation: 'fade', text: '', background: 'primary', seconds: INTRO_SECONDS.default });
+
 export type Appearance = {
   template: TemplateId;
   logoImageId: string | null;
   bannerImageId: string | null;
   colors: AppearanceColors;
   texts: AppearanceTexts;
+  intro: AppearanceIntro;
 };
 
 /** Como a loja recebe: com os endereços das imagens já resolvidos. */
@@ -166,6 +205,7 @@ export function defaultAppearance(template: TemplateId = 'editorial'): Appearanc
     bannerImageId: null,
     colors: { ...TEMPLATES[template].palettes[0]!.colors },
     texts: { ...DEFAULT_TEXTS[template] },
+    intro: defaultIntro(),
   };
 }
 

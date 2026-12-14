@@ -36,10 +36,12 @@ describe('aparência da loja', () => {
       logoImageId: logo.id,
       bannerImageId: banner.id,
       colors: { primary: '#1636C9', accent: '#a6f000', background: '#ffffff', text: '#0b1033' },
+      intro: { enabled: false, animation: 'curtain', text: 'Bem-vindo', background: 'background', seconds: 3.5 },
     };
     const saved = await put(body);
     expect(saved.body).toMatchObject({ template: 'impacto', saved: true, logoUrl: logo.url, bannerUrl: banner.url });
     expect(saved.body.colors.primary).toBe('#1636c9');
+    expect(saved.body.intro).toEqual(body.intro);
 
     // A foto em uso como logo não pode ser apagada.
     await t.http().delete(`/v1/uploads/images/${logo.id}`).set(bearer(token)).expect(409);
@@ -50,6 +52,12 @@ describe('aparência da loja', () => {
     expect((await put({ ...base, colors: { ...base.colors, primary: 'azul' } }, 422)).body.fields).toHaveProperty(['colors.primary']);
     await put({ ...base, texts: { ...base.texts, heroTitle: '' } }, 422);
     await put({ ...base, template: 'neon' }, 422);
+    await put({ ...base, intro: { ...base.intro, animation: 'giro' } }, 422);
+    await put({ ...base, intro: { ...base.intro, text: 'x'.repeat(81) } }, 422);
+    await put({ ...base, intro: { ...base.intro, seconds: 0.5 } }, 422);
+    await put({ ...base, intro: { ...base.intro, seconds: 4.5 } }, 422);
+    const { intro: _intro, ...withoutIntro } = base;
+    await put(withoutIntro, 422);
 
     const other = await signup(t, 'outra');
     const foreign = await upload(other.token);
@@ -63,6 +71,7 @@ describe('aparência da loja', () => {
     expect(pub.body.store).toMatchObject({ slug });
     expect(pub.body.appearance.template).toBe('impacto');
     expect(pub.body.appearance).not.toHaveProperty('saved');
+    expect(pub.body.appearance.intro).toMatchObject({ enabled: false, animation: 'curtain', text: 'Bem-vindo' });
     const names = pub.body.products.map((p: { name: string }) => p.name);
     expect(names).toContain('Ativo na vitrine');
     expect(names).not.toContain('Rascunho escondido');

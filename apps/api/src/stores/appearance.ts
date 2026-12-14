@@ -2,7 +2,17 @@ import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { Body, Controller, Get, Injectable, Put } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { type Appearance, defaultAppearance, HEX_COLOR, type ResolvedAppearance, TEMPLATE_IDS, type TemplateId } from '@opta/shared';
+import {
+  type Appearance,
+  defaultAppearance,
+  HEX_COLOR,
+  INTRO_ANIMATIONS,
+  INTRO_BACKGROUNDS,
+  INTRO_SECONDS,
+  type ResolvedAppearance,
+  TEMPLATE_IDS,
+  type TemplateId,
+} from '@opta/shared';
 import type { Model } from 'mongoose';
 import { z } from 'zod';
 import type { AuthUser } from '../common/auth-user.js';
@@ -29,6 +39,17 @@ export const appearanceSchema = z.object({
     featuredTitle: text(50).min(1, 'Escreva o título da vitrine.'),
     about: text(400),
   }),
+  intro: z.object({
+    enabled: z.boolean(),
+    animation: z.enum(INTRO_ANIMATIONS),
+    text: text(80),
+    background: z.enum(INTRO_BACKGROUNDS),
+    seconds: z
+      .number()
+      .min(INTRO_SECONDS.min, `De ${INTRO_SECONDS.min} a ${INTRO_SECONDS.max} segundos.`)
+      .max(INTRO_SECONDS.max, `De ${INTRO_SECONDS.min} a ${INTRO_SECONDS.max} segundos.`)
+      .transform((v) => Math.round(v * 10) / 10),
+  }),
 });
 export type AppearanceDto = z.infer<typeof appearanceSchema>;
 
@@ -53,6 +74,7 @@ export class AppearanceService {
       bannerImageId: stored.bannerImageId ? String(stored.bannerImageId) : null,
       colors: pick(base.colors, stored.colors as Partial<Appearance['colors']>),
       texts: pick(base.texts, stored.texts as Partial<Appearance['texts']>),
+      intro: pick(base.intro, stored.intro as Partial<Appearance['intro']>),
       logoUrl: stored.logoKey ? this.uploads.url(stored.logoKey) : null,
       bannerUrl: stored.bannerKey ? this.uploads.url(stored.bannerKey) : null,
       saved: true,
@@ -78,6 +100,7 @@ export class AppearanceService {
       bannerKey: keyOf(dto.bannerImageId),
       colors: dto.colors,
       texts: dto.texts,
+      intro: dto.intro,
       updatedAt: new Date(),
     };
     const store = await this.stores.findByIdAndUpdate(storeId, { $set: { appearance } }, { returnDocument: 'after' }).select('appearance').lean();
