@@ -2,6 +2,7 @@ import { Public } from '@nestjs/authentication';
 import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, PipelineStage, Types } from 'mongoose';
+import { STORE_DOMAIN } from '@opta/shared';
 import { z } from 'zod';
 import {
   CATEGORY_MODEL,
@@ -59,6 +60,25 @@ export class StorefrontService {
     private readonly uploads: UploadsService,
     private readonly appearance: AppearanceService,
   ) {}
+
+  /** Endereço antigo: para onde a loja foi (o endereço atual dela). */
+  async movedTo(slug: string) {
+    const store = await this.stores.findOne({ previousSlugs: slug }).select('slug').lean();
+    if (!store) throw notFound('Loja não encontrada.');
+    return { slug: store.slug };
+  }
+
+  /**
+   * Para o Caddy, antes de pedir o certificado HTTPS de um endereço novo: só
+   * `<loja>.serv.optacommerce.com.br` de loja que existe (ou existiu, para redirecionar).
+   */
+  async knowsHost(domain: string) {
+    const suffix = `.${STORE_DOMAIN}`;
+    const host = domain.trim().toLowerCase();
+    const slug = host.endsWith(suffix) ? host.slice(0, -suffix.length) : '';
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return false;
+    return !!(await this.stores.exists({ $or: [{ slug }, { previousSlugs: slug }] }));
+  }
 
   private async store(slug: string) {
     const store = await this.stores.findOne({ slug }).lean();
@@ -306,6 +326,12 @@ export class StorefrontController {
     return this.storefront.home(slug);
   }
 
+  /** Endereço antigo: o atual, para a loja redirecionar o cliente. */
+  @Get('moved')
+  moved(@Param('slug', { schema: slugParam }) slug: string) {
+    return this.storefront.movedTo(slug);
+  }
+
   @Get('shell')
   async shell(@Param('slug', { schema: slugParam }) slug: string) {
     return (await this.storefront.shell(slug)).shell;
@@ -325,5 +351,21 @@ export class StorefrontController {
   @HttpCode(200)
   cart(@Param('slug', { schema: slugParam }) slug: string, @Body({ schema: cartSchema }) dto: CartDto) {
     return this.storefront.cart(slug, dto);
+  }
+}
+
+/**
+ * Pergunta do Caddy ("on-demand TLS"): pode emitir certificado para este endereço?
+ * 200 sim, 404 não. Sem isso, qualquer subdomínio inventado gastaria certificados.
+ */
+@Public()
+@Controller('public/tls-check')
+export class TlsCheckController {
+  constructor(private readonly storefront: StorefrontService) {}
+
+  @Get()
+  async check(@Query('domain', { schema: z.string().max(253) }) domain: string) {
+    if (!(await this.storefront.knowsHost(domain))) throw notFound('Endereço desconhecido.');
+    return { ok: true };
   }
 }

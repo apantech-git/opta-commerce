@@ -12,6 +12,7 @@ import {
   TEMPLATE_IDS,
   TEMPLATES,
   TEXT_FIELDS,
+  STORE_DOMAIN,
   type TemplateId,
   templateTexts,
 } from '@opta/shared'
@@ -24,10 +25,11 @@ import { storeUrl, useSession } from '../lib/auth.ts'
 import { uploadImage } from '../lib/catalog.ts'
 import { stagger } from '../lib/motion.ts'
 import { toast } from '../lib/toast.ts'
+import { StoreAddress } from './StoreAddress.tsx'
 
 /** O que está sendo editado: a aparência mais os endereços das imagens (para a prévia). */
 type Draft = Appearance & { logoUrl: string | null; bannerUrl: string | null }
-type Step = 'model' | 'edit'
+type Step = 'model' | 'edit' | 'address'
 
 const toDraft = (a: StoreAppearance): Draft => ({
   template: a.template,
@@ -165,7 +167,7 @@ export function AppearancePage() {
               Só o dono da loja pode mudar a aparência. Você pode ver como está.
             </div>
           )}
-          <Steps step={step} onStep={setStep} template={TEMPLATES[draft.template].name} />
+          <Steps step={step} onStep={setStep} template={TEMPLATES[draft.template].name} slug={slug} />
           <div className="ap-workspace reveal" style={stagger(1)}>
             <aside className="ap-side">
               {step === 'model' ? (
@@ -175,6 +177,8 @@ export function AppearancePage() {
                   onPick={(id) => setDraft((d) => d && switchTemplate(d, id))}
                   onNext={() => setStep('edit')}
                 />
+              ) : step === 'address' ? (
+                <StoreAddress owner={owner} />
               ) : (
                 <Editor
                   draft={draft}
@@ -204,11 +208,12 @@ export function AppearancePage() {
   )
 }
 
-/** As duas etapas, sempre clicáveis: dá para voltar ao modelo sem perder o que foi ajustado. */
-function Steps({ step, onStep, template }: { step: Step; onStep: (s: Step) => void; template: string }) {
+/** As etapas, sempre clicáveis: dá para voltar ao modelo sem perder o que foi ajustado. */
+function Steps({ step, onStep, template, slug }: { step: Step; onStep: (s: Step) => void; template: string; slug: string }) {
   const items: { id: Step; label: string; hint: string }[] = [
     { id: 'model', label: 'Escolher o modelo', hint: template },
     { id: 'edit', label: 'Personalizar', hint: 'Logo, cores, banner e textos' },
+    { id: 'address', label: 'Endereço da loja', hint: `${slug}.${STORE_DOMAIN}` },
   ]
   return (
     <nav className="ap-steps reveal" style={stagger(1)} aria-label="Etapas">

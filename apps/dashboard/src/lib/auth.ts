@@ -1,3 +1,4 @@
+import { storeHost } from '@opta/shared'
 import { useSyncExternalStore } from 'react'
 import { ApiError, api, handleSessionLost, refreshAccess, setAccessToken } from './api.ts'
 
@@ -97,7 +98,12 @@ export const roleLabel: Record<Role, string> = {
 /** Endereço público da loja (subdomínio da plataforma). */
 /** Loja no ar; no ambiente local, a loja de desenvolvimento (:3000) com `?loja=`. */
 export const storeUrl = (slug: string) =>
-  import.meta.env.DEV ? `http://localhost:3000/?loja=${slug}` : `https://${slug}.serv.optacommerce.com.br`
+  import.meta.env.DEV ? `http://localhost:3000/?loja=${slug}` : `https://${storeHost(slug)}`
+
+/** Recarrega a sessão (depois de mudar algo da loja que ela guarda, como o endereço). */
+export async function reloadSession() {
+  setSession(await api<Session>('/auth/me'))
+}
 
 export const initials = (name: string) =>
   name

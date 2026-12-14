@@ -1,3 +1,4 @@
+import { STORE_SLUG } from '@opta/shared';
 import { z } from 'zod';
 import { parseDocument } from '../common/br.js';
 import { slug } from '../common/schemas.js';
@@ -5,7 +6,7 @@ import { ROLES } from './membership.schema.js';
 import { RESERVED_SLUGS, type Store } from './store.schema.js';
 
 export const storeSlug = slug
-  .max(40)
+  .max(STORE_SLUG.max, `Use até ${STORE_SLUG.max} caracteres.`)
   .refine((s) => !RESERVED_SLUGS.has(s), 'Esse endereço é reservado. Escolha outro.');
 
 const phone = z
@@ -60,6 +61,9 @@ export const addMemberSchema = z.object({
 });
 export type AddMemberDto = z.infer<typeof addMemberSchema>;
 
+export const changeSlugSchema = z.object({ slug: storeSlug });
+export type ChangeSlugDto = z.infer<typeof changeSlugSchema>;
+
 export const updateMemberSchema = z.object({ role: z.enum(ROLES) });
 
 export function toStoreDto(store: Store) {
@@ -67,6 +71,8 @@ export function toStoreDto(store: Store) {
     id: String(store._id),
     name: store.name,
     slug: store.slug,
+    previousSlugs: store.previousSlugs ?? [],
+    slugChangedAt: store.slugChangedAt ?? null,
     legalName: store.legalName ?? null,
     documentType: store.documentType ?? null,
     document: store.document ?? null,

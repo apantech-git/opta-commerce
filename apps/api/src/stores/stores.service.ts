@@ -6,7 +6,9 @@ import { apiError, conflict, isDuplicateKey, notFound } from '../common/errors.j
 import { oid } from '../common/schemas.js';
 import { USER_MODEL, type User } from '../users/user.schema.js';
 import { MEMBERSHIP_MODEL, type Membership, type Role } from './membership.schema.js';
+import { SLUG_COOLDOWN_HOURS } from '@opta/shared';
 import { STORE_MODEL, RESERVED_SLUGS, type Store } from './store.schema.js';
+import { storeSlug } from './stores.dto.js';
 import type { AddMemberDto, UpdateStoreDto } from './stores.dto.js';
 
 @Injectable()
@@ -19,13 +21,66 @@ export class StoresService {
     private readonly tokens: TokenService,
   ) {}
 
-  async isSlugAvailable(slug: string) {
+  /**
+   * Endereço livre: nenhuma loja usa agora nem usou antes (o antigo redireciona
+   * para o novo, então não pode ir para outra loja). `storeId` ignora a própria loja.
+   */
+  async isSlugAvailable(slug: string, storeId?: string, session?: ClientSession) {
     if (RESERVED_SLUGS.has(slug)) return false;
-    return !(await this.stores.exists({ slug }));
+    const filter = { $or: [{ slug }, { previousSlugs: slug }], ...(storeId && { _id: { $ne: oid(storeId) } }) };
+    return !(await this.stores.exists(filter).session(session ?? null));
+  }
+
+  /** Para o painel: o endereço digitado serve para esta loja? */
+  async checkSlug(storeId: string, raw: string) {
+    const parsed = storeSlug.safeParse(raw);
+    if (!parsed.success) return { slug: raw, available: false, current: false, reason: parsed.error.issues[0]?.message ?? 'Endereço inválido.' };
+    const store = await this.get(storeId);
+    if (store.slug === parsed.data) return { slug: parsed.data, available: true, current: true };
+    const available = await this.isSlugAvailable(parsed.data, storeId);
+    return { slug: parsed.data, available, current: false, ...(!available && { reason: 'Esse endereço já está em uso.' }) };
+  }
+
+  /**
+   * Troca o endereço da loja. O anterior fica guardado e redireciona para o novo.
+   * Entre uma troca e outra há um intervalo (cada endereço novo pede um certificado
+   * HTTPS, e há limite semanal); voltar a um endereço antigo da própria loja pode a qualquer hora.
+   */
+  async changeSlug(storeId: string, slug: string): Promise<Store> {
+    const store = await this.get(storeId);
+    if (store.slug === slug) return store;
+    const previous = store.previousSlugs ?? [];
+    const goingBack = previous.includes(slug);
+    const wait = SLUG_COOLDOWN_HOURS * 3_600_000 - (Date.now() - (store.slugChangedAt?.getTime() ?? 0));
+    if (!goingBack && wait > 0) {
+      const hours = Math.ceil(wait / 3_600_000);
+      const message = `Você trocou o endereço há pouco. Poderá trocar de novo em ${hours} ${hours === 1 ? 'hora' : 'horas'}.`;
+      throw apiError(HttpStatus.TOO_MANY_REQUESTS, 'SLUG_COOLDOWN', message, { slug: message });
+    }
+    const taken = () => conflict('SLUG_TAKEN', 'Esse endereço já está em uso.', { slug: 'Esse endereço já está em uso.' });
+    if (!(await this.isSlugAvailable(slug, storeId))) throw taken();
+    const history = [store.slug, ...previous.filter((s) => s !== slug && s !== store.slug)].slice(0, 10);
+    try {
+      const updated = await this.stores
+        .findOneAndUpdate(
+          { _id: storeId, slug: store.slug },
+          { $set: { slug, previousSlugs: history, slugChangedAt: goingBack ? store.slugChangedAt : new Date() } },
+          { returnDocument: 'after' },
+        )
+        .lean();
+      if (!updated) throw conflict('SLUG_CHANGED', 'O endereço da loja mudou em outra janela. Recarregue a página.');
+      return updated as Store;
+    } catch (err) {
+      if (isDuplicateKey(err)) throw taken();
+      throw err;
+    }
   }
 
   /** Cria a loja e o dono (dentro da transação de quem chama). */
   async createWithOwner(input: { name: string; slug: string }, ownerId: string, session: ClientSession) {
+    const taken = () => conflict('SLUG_TAKEN', 'Esse endereço de loja já está em uso.', { 'store.slug': 'Já está em uso.' });
+    // Endereço antigo de outra loja continua reservado (ele redireciona para ela).
+    if (await this.stores.exists({ previousSlugs: input.slug }).session(session)) throw taken();
     try {
       const [store] = await this.stores.create([{ name: input.name, slug: input.slug }], { session });
       await this.memberships.create([{ storeId: store._id, userId: oid(ownerId), role: 'owner' }], { session });

@@ -28,7 +28,7 @@ import { ModelsModule } from './database/models.module.js';
 import { HealthController } from './health/health.controller.js';
 import { StockController, StockService } from './stock/stock.js';
 import { AppearanceController, AppearanceService } from './stores/appearance.js';
-import { StorefrontController, StorefrontService } from './stores/storefront.js';
+import { StorefrontController, StorefrontService, TlsCheckController } from './stores/storefront.js';
 import { StoresController } from './stores/stores.controller.js';
 import { StoresService } from './stores/stores.service.js';
 import { UploadsController } from './uploads/uploads.controller.js';
@@ -123,6 +123,7 @@ function uploadsRoot(dir: string) {
     StoresController,
     AppearanceController,
     StorefrontController,
+    TlsCheckController,
     CategoriesController,
     ProductsController,
     StockController,

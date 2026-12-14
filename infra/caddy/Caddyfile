@@ -1,5 +1,10 @@
 {
 	email {$ACME_EMAIL}
+	# Certificado das lojas sob demanda: antes de emitir, a API confirma que o
+	# endereço é de uma loja (atual ou antigo). Subdomínio inventado não ganha certificado.
+	on_demand_tls {
+		ask http://api:3333/v1/public/tls-check
+	}
 }
 
 # Plataforma: Dashboard do lojista (SPA) e API (NestJS) no mesmo domínio.
@@ -27,9 +32,14 @@
 	}
 }
 
-# Lojas (Next.js), ex.: illuminare.serv.optacommerce.com.br.
-# Domínios próprios das lojas entram aqui depois (on-demand TLS).
-{$STORE_DOMAIN} {
+# Lojas (Next.js): qualquer <loja>.serv.optacommerce.com.br. O DNS já aponta
+# *.serv para esta VPS; o certificado de cada endereço sai no primeiro acesso.
+# O lojista troca o nome em Aparência da loja > Endereço da loja.
+# Domínios próprios das lojas entram aqui depois (também on-demand).
+*.{$STORE_BASE_DOMAIN} {
+	tls {
+		on_demand
+	}
 	encode zstd gzip
 	reverse_proxy storefront:3000
 }

@@ -1,9 +1,13 @@
 import Link from 'next/link';
-import type { StoreShell } from '@/lib/storefront';
+import { redirectIfMoved, type StoreShell } from '@/lib/storefront';
 import { StoreFrame } from '@/themes/StoreHome';
 
-/** Endereço de loja que não existe (ou está suspensa). */
-export function StoreMissing() {
+/**
+ * Endereço de loja que não existe (ou está suspensa). Se for o endereço antigo
+ * de uma loja que trocou de nome, leva para a mesma página no endereço novo.
+ */
+export async function StoreMissing({ slug, path = '/', host = null }: { slug?: string | null; path?: string; host?: string | null }) {
+  if (slug) await redirectIfMoved(slug, path, host);
   return (
     <main className="shell">
       <div>

@@ -1,4 +1,4 @@
-import type { Appearance, ResolvedAppearance } from '@opta/shared'
+import { type Appearance, type ResolvedAppearance, storeHost } from '@opta/shared'
 import { api } from './api.ts'
 
 /** Aparência da loja como o painel recebe: `saved` diz se o lojista já salvou alguma vez. */
@@ -25,5 +25,5 @@ export function previewUrl(slug: string, page: PreviewPage = 'inicio') {
   const q = page === 'inicio' ? '' : `pagina=${page}`
   return import.meta.env.DEV
     ? `http://localhost:3000/previa?loja=${slug}${q ? `&${q}` : ''}`
-    : `https://${slug}.serv.optacommerce.com.br/previa${q ? `?${q}` : ''}`
+    : `https://${storeHost(slug)}/previa${q ? `?${q}` : ''}`
 }

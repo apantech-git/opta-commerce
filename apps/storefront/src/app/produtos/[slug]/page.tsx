@@ -21,7 +21,7 @@ async function Product({ params, searchParams }: Pick<PageProps<'/produtos/[slug
   const data = await loadProduct(slug, product);
   if (!data) {
     const shell = await loadShell(slug);
-    if (!shell) return <StoreMissing />;
+    if (!shell) return <StoreMissing slug={slug} host={h.get('host')} path={`/produtos/${encodeURIComponent(product)}`} />;
     return <PageMissing shell={shell} title="Produto não encontrado" text="Ele pode ter esgotado de vez ou saído da loja." />;
   }
   const p = data.product;

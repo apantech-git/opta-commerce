@@ -18,7 +18,7 @@ async function Cart({ searchParams }: { searchParams: PageProps<'/carrinho'>['se
   const [h, q] = await Promise.all([headers(), searchParams]);
   const slug = storeSlug(h.get('host'), q.loja);
   const shell = slug ? await loadShell(slug) : null;
-  if (!shell) return <StoreMissing />;
+  if (!shell) return <StoreMissing slug={slug} host={h.get('host')} path="/carrinho" />;
   return (
     <StoreFrame shell={shell}>
       <title>{`Sacola | ${shell.store.name}`}</title>

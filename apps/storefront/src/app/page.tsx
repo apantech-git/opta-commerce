@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { Suspense } from 'react';
 import { loadStorefront, storeSlug } from '@/lib/storefront';
+import { StoreMissing } from '@/store/Missing';
 import { StoreHome } from '@/themes/StoreHome';
 
 /** Página inicial da loja do endereço acessado, no modelo que o lojista escolheu. */
@@ -16,16 +17,7 @@ async function Store({ searchParams }: { searchParams: PageProps<'/'>['searchPar
   const [h, q] = await Promise.all([headers(), searchParams]);
   const slug = storeSlug(h.get('host'), q.loja);
   const data = slug ? await loadStorefront(slug) : null;
-  if (!data) {
-    return (
-      <main className="shell">
-        <div>
-          <h1>Loja não encontrada</h1>
-          <p>Confira o endereço digitado.</p>
-        </div>
-      </main>
-    );
-  }
+  if (!data) return <StoreMissing slug={slug} host={h.get('host')} />;
   return (
     <>
       <title>{data.store.name}</title>

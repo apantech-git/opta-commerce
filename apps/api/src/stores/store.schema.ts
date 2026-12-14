@@ -47,6 +47,10 @@ export const StoreSchema = new Schema(
     name: { type: String, required: true, trim: true },
     /** Subdomínio: `<slug>.serv.optacommerce.com.br`. */
     slug: { type: String, required: true, lowercase: true, unique: true },
+    /** Endereços antigos (o mais recente primeiro): quem acessa é levado ao atual, e outra loja não pode usá-los. */
+    previousSlugs: { type: [String], default: undefined, index: true },
+    /** Última troca de endereço (para o intervalo entre trocas). */
+    slugChangedAt: Date,
     legalName: String,
     documentType: { type: String, enum: ['cpf', 'cnpj'] },
     document: String,

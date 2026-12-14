@@ -8,6 +8,8 @@ import { StorePolicy } from '../common/store.policy.js';
 import {
   type AddMemberDto,
   addMemberSchema,
+  type ChangeSlugDto,
+  changeSlugSchema,
   storeSlug,
   toStoreDto,
   type UpdateStoreDto,
@@ -39,6 +41,21 @@ export class StoresController {
   @Can(StorePolicy, 'manage')
   async update(@CurrentUser() user: AuthUser, @Body({ schema: updateStoreSchema }) dto: UpdateStoreDto) {
     return toStoreDto(await this.stores.update(user.storeId, dto));
+  }
+
+  // ---------- Endereço da loja ----------
+
+  @Get('store/slug-check')
+  @Can(StorePolicy, 'manage')
+  slugCheck(@CurrentUser() user: AuthUser, @Query('slug', { schema: z.string().max(100) }) raw: string) {
+    return this.stores.checkSlug(user.storeId, raw);
+  }
+
+  /** O endereço é a loja inteira: só o dono troca. */
+  @Patch('store/slug')
+  @Can(StorePolicy, 'manage')
+  async changeSlug(@CurrentUser() user: AuthUser, @Body({ schema: changeSlugSchema }) dto: ChangeSlugDto) {
+    return toStoreDto(await this.stores.changeSlug(user.storeId, dto.slug));
   }
 
   // ---------- Equipe ----------

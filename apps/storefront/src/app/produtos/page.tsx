@@ -28,8 +28,8 @@ async function Catalog({ searchParams }: { searchParams: PageProps<'/produtos'>[
   const data = await loadCatalog(slug, filters);
   if (!data) {
     // A loja existe e a categoria não: mostra o aviso dentro da loja.
-    const shell = filters.category ? await loadShell(slug) : null;
-    if (!shell) return <StoreMissing />;
+    const shell = await loadShell(slug);
+    if (!shell) return <StoreMissing slug={slug} host={h.get('host')} path={catalogPath(q)} />;
     return <PageMissing shell={shell} title="Categoria não encontrada" text="Ela pode ter mudado de nome ou saído da loja." />;
   }
   const title = data.query ? `Busca: ${data.query}` : (data.category?.name ?? 'Produtos');
@@ -39,4 +39,14 @@ async function Catalog({ searchParams }: { searchParams: PageProps<'/produtos'>[
       <CatalogView data={data} />
     </StoreFrame>
   );
+}
+
+/** A mesma busca, para levar ao endereço novo da loja sem perder os filtros. */
+function catalogPath(q: Record<string, string | string[] | undefined>) {
+  const p = new URLSearchParams();
+  for (const k of ['categoria', 'busca', 'ordem', 'pagina']) {
+    const v = one(q[k]);
+    if (v) p.set(k, v.slice(0, 80));
+  }
+  return p.size ? `/produtos?${p}` : '/produtos';
 }

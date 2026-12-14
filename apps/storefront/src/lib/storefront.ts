@@ -1,4 +1,5 @@
-import type { ResolvedAppearance } from '@opta/shared';
+import { type ResolvedAppearance, STORE_DOMAIN } from '@opta/shared';
+import { permanentRedirect } from 'next/navigation';
 
 /** Cartão de produto, como a API manda nas listas (início, catálogo, parecidos). */
 export type StoreProduct = {
@@ -84,7 +85,7 @@ export type PricedCart = { lines: CartLine[]; subtotalCents: number; count: numb
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3333/v1';
 /** Lojas da plataforma: `<slug>.serv.optacommerce.com.br`. */
-const HOST_SUFFIX = process.env.STORE_HOST_SUFFIX ?? '.serv.optacommerce.com.br';
+const HOST_SUFFIX = process.env.STORE_HOST_SUFFIX ?? `.${STORE_DOMAIN}`;
 
 /**
  * Qual loja mostrar: pelo subdomínio em produção. Em desenvolvimento
@@ -101,6 +102,24 @@ export function storeSlug(host: string | null, query: string | string[] | undefi
     return q && /^[a-z0-9-]+$/.test(q) ? q : (process.env.DEV_STORE_SLUG ?? 'illuminare');
   }
   return null;
+}
+
+/**
+ * Endereço antigo de uma loja que trocou de nome: leva o cliente para a mesma
+ * página no endereço novo (redirecionamento permanente, bom para o Google).
+ */
+export async function redirectIfMoved(slug: string, path: string, host: string | null) {
+  const res = await fetch(`${API_URL}/public/storefront/${encodeURIComponent(slug)}/moved`, { cache: 'no-store' });
+  if (!res.ok) return;
+  const to = ((await res.json()) as { slug?: unknown }).slug;
+  if (typeof to !== 'string' || !/^[a-z0-9-]+$/.test(to) || to === slug) return;
+  const onPlatform = (host ?? '').split(':')[0]!.toLowerCase().endsWith(HOST_SUFFIX);
+  if (onPlatform) permanentRedirect(`https://${to}${HOST_SUFFIX}${path}`);
+  // Em desenvolvimento a loja vem de ?loja=.
+  const [base, query] = path.split('?');
+  const q = new URLSearchParams(query);
+  q.set('loja', to);
+  permanentRedirect(`${base}?${q}`);
 }
 
 /** GET na API pública da loja; null quando a loja (ou o item) não existe. */

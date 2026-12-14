@@ -18,7 +18,7 @@ services:
       ACME_EMAIL: ${ACME_EMAIL}
       PLATFORM_DOMAIN: ${PLATFORM_DOMAIN}
       PLATFORM_ALIAS: ${PLATFORM_ALIAS}
-      STORE_DOMAIN: ${STORE_DOMAIN}
+      STORE_BASE_DOMAIN: ${STORE_BASE_DOMAIN:-serv.optacommerce.com.br}
     volumes:
       - caddy-data:/data
       - caddy-config:/config
@@ -37,7 +37,8 @@ services:
       PORT: 3333
       MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/opta?replicaSet=rs0&authSource=admin
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
-      CORS_ORIGINS: https://${PLATFORM_DOMAIN},https://${STORE_DOMAIN}
+      # Só o Dashboard chama a API pelo navegador (a loja passa pelo próprio servidor).
+      CORS_ORIGINS: https://${PLATFORM_DOMAIN}
       PUBLIC_URL: https://${PLATFORM_DOMAIN}
       UPLOADS_DIR: /app/storage/uploads
     volumes:
