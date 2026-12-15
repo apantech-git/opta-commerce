@@ -32,22 +32,28 @@ const address = z.object({
     .regex(/^[A-Z]{2}$/, 'Use a sigla do estado (ex.: SP).'),
 });
 
+/** Campo opcional que o lojista pode apagar: vazio ou `null` viram `null` (o campo sai da loja). */
+const clearable = <T extends z.ZodType>(schema: T) =>
+  z.union([z.null(), z.literal('').transform(() => null), schema]);
+
 export const updateStoreSchema = z
   .object({
-    name: z.string().trim().min(2).max(80),
-    legalName: z.string().trim().max(120),
-    document: z.string().transform((value, ctx) => {
-      const parsed = parseDocument(value);
-      if (!parsed) {
-        ctx.addIssue({ code: 'custom', message: 'CPF ou CNPJ inválido.' });
-        return z.NEVER;
-      }
-      return parsed;
-    }),
-    email: z.email().toLowerCase(),
-    phone,
-    whatsapp: phone,
-    address,
+    name: z.string().trim().min(2, 'Informe o nome da loja.').max(80),
+    legalName: clearable(z.string().trim().max(120)),
+    document: clearable(
+      z.string().transform((value, ctx) => {
+        const parsed = parseDocument(value);
+        if (!parsed) {
+          ctx.addIssue({ code: 'custom', message: 'CPF ou CNPJ inválido.' });
+          return z.NEVER;
+        }
+        return parsed;
+      }),
+    ),
+    email: clearable(z.email('E-mail inválido.').toLowerCase()),
+    phone: clearable(phone),
+    whatsapp: clearable(phone),
+    address: z.union([z.null(), address]),
   })
   .partial();
 export type UpdateStoreDto = z.infer<typeof updateStoreSchema>;

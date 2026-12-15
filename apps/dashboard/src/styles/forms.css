@@ -2150,3 +2150,142 @@ li[data-low] .level > i {
     transition: none;
   }
 }
+
+/* Configurações */
+.settings-tabs {
+  max-width: 460px;
+  margin-bottom: 18px;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.settings-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 980px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.settings-row {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-row-zip {
+  grid-template-columns: minmax(150px, 220px) 1fr;
+}
+
+.settings-row-3 {
+  grid-template-columns: minmax(110px, 160px) 1fr 1fr;
+}
+
+.settings-row-city {
+  grid-template-columns: 1fr 96px;
+}
+
+@media (max-width: 640px) {
+  .settings-row-zip,
+  .settings-row-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.settings-address-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card-2);
+}
+
+.settings-address-link > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-address-link small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.settings-address-link strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* Barra de salvar: gruda no rodapé só enquanto há alterações. */
+.settings-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 14px 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 16px);
+  background: var(--card);
+  font-size: 14px;
+  transition:
+    border-color var(--t-med) var(--ease),
+    box-shadow var(--t-med) var(--ease);
+}
+
+.settings-bar > .muted {
+  margin-right: auto;
+}
+
+.settings-bar[data-changed] {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  border-color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+
+.settings-roles {
+  margin: 18px 0 0;
+  line-height: 1.55;
+}
+
+.settings-access {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--card-2);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.settings-gen {
+  flex: none;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.person .chip {
+  margin-left: 6px;
+  vertical-align: 1px;
+}

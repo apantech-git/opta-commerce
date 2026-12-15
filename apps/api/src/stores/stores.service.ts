@@ -101,12 +101,21 @@ export class StoresService {
 
   async update(storeId: string, dto: UpdateStoreDto): Promise<Store> {
     const { document, ...rest } = dto;
-    const set: Record<string, unknown> = { ...rest };
-    if (document) {
+    const set: Record<string, unknown> = {};
+    const unset: Record<string, 1> = {};
+    // `null` apaga o campo; `undefined` (não enviado) não mexe.
+    for (const [key, value] of Object.entries(rest)) {
+      if (value === null) unset[key] = 1;
+      else if (value !== undefined) set[key] = value;
+    }
+    if (document === null) unset.document = unset.documentType = 1;
+    else if (document) {
       set.document = document.number;
       set.documentType = document.type;
     }
-    const store = await this.stores.findByIdAndUpdate(storeId, { $set: set }, { returnDocument: 'after' }).lean();
+    const store = await this.stores
+      .findByIdAndUpdate(storeId, { $set: set, $unset: unset }, { returnDocument: 'after' })
+      .lean();
     if (!store) throw notFound('Loja não encontrada.');
     return store as Store;
   }
@@ -155,18 +164,19 @@ export class StoresService {
 
   async addMember(storeId: string, dto: AddMemberDto) {
     let user = await this.users.findOne({ email: dto.email }).lean();
+    const created = !user;
     if (!user) {
       if (!dto.password) {
         throw apiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', 'Defina uma senha provisória.', {
           password: 'Obrigatória para quem ainda não tem conta.',
         });
       }
-      const created = await this.users.create({
+      const doc = await this.users.create({
         email: dto.email,
         name: dto.name,
         passwordHash: await this.hasher.hash(dto.password),
       });
-      user = created.toObject();
+      user = doc.toObject();
     }
     try {
       await this.memberships.create({ storeId: oid(storeId), userId: user._id, role: dto.role });
@@ -174,7 +184,8 @@ export class StoresService {
       if (isDuplicateKey(err)) throw conflict('ALREADY_MEMBER', 'Essa pessoa já faz parte da equipe.');
       throw err;
     }
-    return { userId: String(user._id), name: user.name, email: user.email, role: dto.role };
+    // `created`: a conta é nova e entra com a senha provisória (o painel mostra os dados de acesso).
+    return { userId: String(user._id), name: user.name, email: user.email, role: dto.role, created };
   }
 
   async updateMember(storeId: string, userId: string, role: Role) {

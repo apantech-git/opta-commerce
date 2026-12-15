@@ -53,7 +53,10 @@ export function AppearancePage() {
   const owner = session?.role === 'owner'
   const [saved, setSaved] = useState<StoreAppearance | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [step, setStep] = useState<Step>('model')
+  // `?etapa=endereco` (vindo das Configurações) abre direto no endereço.
+  const [step, setStep] = useState<Step>(() =>
+    new URLSearchParams(location.search).get('etapa') === 'endereco' ? 'address' : 'model',
+  )
   const [loadError, setLoadError] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -89,7 +92,7 @@ export function AppearancePage() {
         setSaved(a)
         setDraft(toDraft(a))
         // Quem já salvou volta direto para os ajustes; na primeira vez, começa pelo modelo.
-        setStep(a.saved ? 'edit' : 'model')
+        setStep((s) => (s === 'address' ? s : a.saved ? 'edit' : 'model'))
       })
       .catch((err) => setLoadError(err instanceof ApiError ? err.message : 'Não foi possível carregar a aparência da loja.'))
   }, [])
