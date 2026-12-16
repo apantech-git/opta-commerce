@@ -22,6 +22,30 @@ export const envSchema = z.object({
 
   /** Cadastro aberto de lojistas (`POST /v1/auth/signup`). Fechado até o lançamento. */
   SIGNUP_ENABLED: bool.default(false),
+
+  /** Asaas (pagamentos). Sem a chave, a loja não ativa pagamentos (o resto da API funciona). */
+  ASAAS_API_URL: z.url().default('https://api-sandbox.asaas.com/v3'),
+  ASAAS_API_KEY: z.string().default(''),
+  /** Senha que o Asaas manda nos avisos (webhooks), cabeçalho `asaas-access-token`: 32 a 255 caracteres. */
+  ASAAS_WEBHOOK_TOKEN: z
+    .string()
+    .default('')
+    .refine((v) => v === '' || (v.length >= 32 && v.length <= 255 && !/\s/.test(v)), 'ASAAS_WEBHOOK_TOKEN precisa de 32 a 255 caracteres, sem espaços'),
+  /** Carteira da conta Opta que recebe a comissão (split). Vazia: vendas sem split. */
+  ASAAS_PLATFORM_WALLET_ID: z.string().default(''),
+  /** Quem recebe os alertas do Asaas quando os avisos falham. */
+  ASAAS_NOTIFY_EMAIL: z.string().default(''),
+  /**
+   * Chave que criptografa as chaves de API das subcontas no banco (`openssl rand -base64 48`).
+   * Vazia: derivada do JWT_SECRET (trocar o JWT_SECRET então invalida as chaves guardadas).
+   */
+  PAYMENTS_SECRET: z.string().default(''),
+
+  /** Melhor Envio (cotação de frete). Sem o token, a loja não calcula frete nem fecha pedidos. */
+  MELHOR_ENVIO_API_URL: z.url().default('https://sandbox.melhorenvio.com.br/api/v2'),
+  MELHOR_ENVIO_TOKEN: z.string().default(''),
+  /** E-mail de contato técnico que o Melhor Envio pede no User-Agent. */
+  MELHOR_ENVIO_CONTACT: z.string().default(''),
 });
 
 export type Env = z.infer<typeof envSchema>;

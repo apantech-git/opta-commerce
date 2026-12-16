@@ -47,9 +47,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           <Icon name="bell" />
           <span className="dot" aria-hidden="true" />
         </button>
-        <button type="button" className="icon-btn hide-sm" aria-label="Ajuda" data-tip="Ajuda">
+        <Link viewTransition to="/ajuda" className="icon-btn" aria-label="Ajuda" data-tip="Ajuda">
           <Icon name="help" />
-        </button>
+        </Link>
         <Link viewTransition to="/produtos/novo" className="btn btn-primary" aria-label="Novo produto">
           <Icon name="plus" size={16} strokeWidth={2.2} className="i-plus" />
           <span className="hide-sm">Novo produto</span>

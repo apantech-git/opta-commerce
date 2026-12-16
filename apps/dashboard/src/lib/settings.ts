@@ -105,3 +105,42 @@ export function tempPassword() {
   const bytes = crypto.getRandomValues(new Uint8Array(10))
   return Array.from(bytes, (b) => chars[b % chars.length]).join('')
 }
+
+// ---------- Pagamentos (conta de recebimento no Asaas) ----------
+
+export type StepStatus = 'PENDING' | 'AWAITING_APPROVAL' | 'APPROVED' | 'REJECTED'
+export type CompanyType = 'MEI' | 'LIMITED' | 'INDIVIDUAL' | 'ASSOCIATION'
+
+export type PaymentsInfo = {
+  available: boolean
+  sandbox: boolean
+  documentType: 'cpf' | 'cnpj' | null
+  missing: string[]
+  account: null | {
+    status: { commercialInfo: StepStatus; bankAccountInfo: StepStatus; documentation: StepStatus; general: StepStatus }
+    ready: boolean
+    email: string | null
+    activatedAt: string | null
+    checkedAt: string | null
+  }
+}
+
+export const getPayments = () => api<PaymentsInfo>('/store/payments')
+export const activatePayments = (body: { incomeCents: number; companyType?: CompanyType; birthDate?: string }) =>
+  api<PaymentsInfo>('/store/payments', { method: 'POST', body })
+export const refreshPayments = () => api<PaymentsInfo>('/store/payments/refresh', { method: 'POST' })
+export const approveSandbox = () => api<PaymentsInfo>('/store/payments/sandbox-approve', { method: 'POST' })
+
+export const companyTypes: { value: CompanyType; label: string }[] = [
+  { value: 'MEI', label: 'MEI' },
+  { value: 'LIMITED', label: 'Ltda.' },
+  { value: 'INDIVIDUAL', label: 'Individual' },
+  { value: 'ASSOCIATION', label: 'Associação' },
+]
+
+export const stepLabel: Record<StepStatus, string> = {
+  PENDING: 'Falta enviar',
+  AWAITING_APPROVAL: 'Em análise',
+  APPROVED: 'Aprovado',
+  REJECTED: 'Recusado',
+}

@@ -3413,3 +3413,404 @@ html[data-intro='seen'] .intro:not(.intro-preview) {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
+
+/* Finalização da compra */
+.theme .sp-back {
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: color-mix(in srgb, var(--c-text) 70%, transparent);
+}
+
+.sp-checkout-grid,
+.sp-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: 40px;
+}
+
+.sp-steps,
+.sp-order-main {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  min-width: 0;
+}
+
+.sp-step {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.sp-step legend,
+.sp-order-block h2,
+.sp-order-status h2 {
+  margin: 0 0 16px;
+  padding: 0;
+  font-family: var(--f-display);
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: var(--d-weight);
+  letter-spacing: var(--d-track);
+}
+
+.sp-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px 16px;
+}
+
+.sp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sp-field.is-wide {
+  grid-column: 1 / -1;
+}
+
+.sp-field.is-narrow input {
+  max-width: 96px;
+}
+
+.sp-field label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sp-step input:not([type='radio'], [type='checkbox']),
+.sp-step textarea,
+.sp-pix-code input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: min(var(--r-ui), 10px);
+  outline: 0;
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+  background: var(--c-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 25%, transparent);
+}
+
+.sp-step textarea {
+  resize: vertical;
+}
+
+.sp-step input:focus-visible,
+.sp-step textarea:focus-visible,
+.sp-pix-code input:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--c-text);
+}
+
+.sp-step [aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px #c0392b;
+}
+
+.sp-field-error,
+.sp-form-error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b3261e;
+}
+
+.sp-form-error {
+  margin-bottom: 12px;
+}
+
+.sp-field-hint {
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--c-text) 60%, transparent);
+}
+
+.theme .sp-zip-help {
+  align-self: center;
+  margin-top: 22px;
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: color-mix(in srgb, var(--c-text) 70%, transparent);
+}
+
+.sp-ship {
+  margin-top: 24px;
+}
+
+.sp-ship h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.sp-ship-hint {
+  margin: 0;
+  font-size: 14px;
+  color: color-mix(in srgb, var(--c-text) 65%, transparent);
+}
+
+.sp-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-choices[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.sp-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: min(var(--r-img), 12px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 18%, transparent);
+  cursor: pointer;
+}
+
+.sp-choice:has(input:checked) {
+  box-shadow: inset 0 0 0 2px var(--c-text);
+}
+
+.sp-choice:has(input:focus-visible) {
+  outline: 2px solid var(--c-text);
+  outline-offset: 2px;
+}
+
+.sp-choice input,
+.sp-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--c-text);
+}
+
+.sp-choice-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sp-choice-main span {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--c-text) 65%, transparent);
+}
+
+.sp-choice-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-step .sp-field.is-wide {
+  margin-top: 16px;
+}
+
+.sp-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sp-summary-title {
+  margin: 0 0 14px;
+  font-size: 17px;
+}
+
+.sp-mini-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0 0 18px;
+  list-style: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 14%, transparent);
+}
+
+.sp-mini-lines li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.sp-mini-img {
+  position: relative;
+  width: 52px;
+  aspect-ratio: 1;
+  border-radius: calc(var(--r-img) * 0.5);
+  background: color-mix(in srgb, var(--c-text) 8%, var(--c-bg));
+}
+
+.sp-mini-img img,
+.sp-mini-img .ph-empty {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.sp-mini-qty {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  background: var(--c-text);
+  color: var(--c-bg);
+}
+
+.sp-mini-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sp-mini-name small {
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--c-text) 60%, transparent);
+}
+
+.sp-mini-total,
+.sp-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Página do pedido */
+.sp-order-status {
+  padding: 24px;
+  border-radius: min(var(--r-img), 16px);
+  background: color-mix(in srgb, var(--c-text) 5%, var(--c-bg));
+}
+
+.sp-order-status.is-wait {
+  background: color-mix(in srgb, var(--c-accent) 16%, var(--c-bg));
+}
+
+.sp-order-status h2 {
+  margin-bottom: 8px;
+}
+
+.sp-order-status p {
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.sp-order-status p:last-child {
+  margin-bottom: 0;
+}
+
+.sp-pix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.sp-pix img {
+  width: 220px;
+  height: 220px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.sp-pix-code {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(260px, 100%);
+}
+
+.sp-pix-code label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sp-pix-code input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+}
+
+.sp-pix-time {
+  font-size: 14px;
+}
+
+.sp-order-note,
+.sp-order-muted {
+  font-size: 13.5px;
+  color: color-mix(in srgb, var(--c-text) 65%, transparent);
+}
+
+.sp-order-block p {
+  margin: 0 0 8px;
+  line-height: 1.55;
+}
+
+.theme .sp-order-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.theme .sp-order-contact a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 900px) {
+  .sp-checkout-grid,
+  .sp-order {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-checkout-grid .sp-summary,
+  .sp-order .sp-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .sp-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .theme .sp-zip-help {
+    margin-top: -6px;
+    align-self: start;
+  }
+
+  .sp-pix img {
+    margin: 0 auto;
+  }
+}
+
+/* E-mail comprido no rodapé (qualquer modelo) quebra a linha em vez de alargar a página no celular. */
+.theme a[href^='mailto:'] {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

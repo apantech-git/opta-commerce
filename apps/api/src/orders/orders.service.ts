@@ -76,8 +76,9 @@ export const createOrderSchema = z
         carrier: z.string().trim().max(40).default(''),
         service: z.string().trim().max(60).default(''),
         deadlineDays: z.number().int().min(0).max(90).nullable().default(null),
+        serviceId: z.string().trim().max(20).default(''),
       })
-      .default({ carrier: '', service: '', deadlineDays: null }),
+      .default({ carrier: '', service: '', deadlineDays: null, serviceId: '' }),
     customerNote: z.string().trim().max(500).default(''),
   })
   .refine((o) => o.payment.method === 'card' || o.payment.installments === 1, {

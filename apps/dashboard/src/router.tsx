@@ -17,6 +17,7 @@ import { ProductEdit } from './pages/ProductEdit.tsx'
 import { Products } from './pages/Products.tsx'
 import { Stock } from './pages/Stock.tsx'
 import { Settings } from './pages/Settings.tsx'
+import { Help } from './pages/Help.tsx'
 import { Soon } from './pages/Soon.tsx'
 
 /** Área logada: sem sessão, vai para o login e volta para cá depois. */
@@ -58,6 +59,7 @@ export const router = createBrowserRouter([
       { path: 'aparencia', element: <AppearancePage /> },
       { path: 'conta', element: <Account /> },
       { path: 'configuracoes', element: <Settings /> },
+      { path: 'ajuda', element: <Help /> },
       ...nav
         .filter((item) => item.soon)
         .map((item) => ({ path: item.to.slice(1), element: <Soon item={item} /> })),

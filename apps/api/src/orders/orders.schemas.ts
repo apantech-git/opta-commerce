@@ -112,12 +112,26 @@ export const OrderSchema = new Schema(
       method: { type: String, enum: PAYMENT_METHODS, required: true },
       installments: { type: Number, default: 1, min: 1 },
       paidAt: { type: Date, default: null },
+      /** Cobrança no gateway (pedidos do checkout da loja). */
+      provider: { type: String, default: undefined },
+      chargeId: { type: String, default: undefined },
+      /** Página de pagamento do gateway (cartão). */
+      invoiceUrl: { type: String, default: undefined },
+      /** Pix copia e cola e o QR Code (PNG em base64). */
+      pixPayload: { type: String, default: undefined },
+      pixImage: { type: String, default: undefined },
+      /** Sem pagamento até aqui, o pedido é cancelado e a reserva liberada. */
+      expiresAt: { type: Date, default: undefined },
+      /** Última consulta da cobrança no gateway. */
+      checkedAt: { type: Date, default: undefined },
     },
     shipping: {
       address: { type: AddressSchema, required: true },
       carrier: { type: String, default: '' },
       service: { type: String, default: '' },
       deadlineDays: { type: Number, default: null },
+      /** Serviço cotado na transportadora (para a etiqueta depois). */
+      serviceId: { type: String, default: '' },
       trackingCode: { type: String, default: '' },
       shippedAt: { type: Date, default: null },
       deliveredAt: { type: Date, default: null },
@@ -125,6 +139,8 @@ export const OrderSchema = new Schema(
     /** Recado do cliente na compra. */
     customerNote: { type: String, default: '' },
     cancelReason: { type: String, default: '' },
+    /** Código da página do pedido do cliente (link sem login). */
+    accessToken: { type: String, default: undefined },
     placedAt: { type: Date, required: true },
     /** Histórico de status, com quem mudou. */
     events: { type: [OrderEventSchema], default: [] },
@@ -137,6 +153,8 @@ OrderSchema.index({ storeId: 1, customerId: 1, placedAt: -1 });
 OrderSchema.index({ storeId: 1, placedAt: -1 });
 OrderSchema.index({ storeId: 1, partnerId: 1, placedAt: -1 }, { partialFilterExpression: { partnerId: { $type: 'objectId' } } });
 OrderSchema.index({ storeId: 1, couponId: 1, status: 1 }, { partialFilterExpression: { couponId: { $type: 'objectId' } } });
+/** Pedidos do checkout esperando pagamento, para liberar a reserva dos que vencem. */
+OrderSchema.index({ 'payment.expiresAt': 1 }, { partialFilterExpression: { status: 'pending' } });
 OrderSchema.plugin(tenantPlugin);
 type OrderDoc = InferSchemaType<typeof OrderSchema>;
 /** Pagamento e entrega são sempre gravados juntos com o pedido. */

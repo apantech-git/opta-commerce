@@ -160,10 +160,10 @@ export function CartView({ slug }: { slug: string }) {
                 <dd>{formatBRL(priced.subtotalCents)}</dd>
               </div>
             </dl>
-            <button type="button" className="sp-btn sp-checkout" disabled>
+            <Link href="/finalizar" className="sp-btn sp-checkout">
               Finalizar compra
-            </button>
-            <p className="sp-summary-note">O pagamento online chega em breve. Cupom e frete entram na finalização.</p>
+            </Link>
+            <p className="sp-summary-note">Frete e prazo calculados pelo seu CEP na próxima etapa.</p>
             <Link href="/produtos" className="sp-continue">
               Continuar comprando
             </Link>

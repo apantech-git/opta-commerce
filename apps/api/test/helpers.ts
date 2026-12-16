@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { getConnectionToken } from '@nestjs/mongoose';
 import type { Connection } from 'mongoose';
@@ -12,8 +12,11 @@ import request from 'supertest';
  * Sobe a API inteira contra um banco de teste descartável no Mongo local
  * (`pnpm db:up`). Cada arquivo de teste usa um banco novo, apagado no fim.
  */
-/** `env` sobrescreve as variáveis padrão do teste (ex.: `{ SIGNUP_ENABLED: 'false' }`). */
-export async function startTestApp(env: Record<string, string> = {}) {
+/**
+ * `env` sobrescreve as variáveis padrão do teste (ex.: `{ SIGNUP_ENABLED: 'false' }`);
+ * `overrides` troca serviços por versões de teste (ex.: o gateway de pagamento).
+ */
+export async function startTestApp(env: Record<string, string> = {}, overrides: { provide: unknown; useValue: unknown }[] = []) {
   const dbName = `opta_test_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const uploads = mkdtempSync(join(tmpdir(), 'opta-uploads-'));
   process.env.MONGODB_URI = `mongodb://localhost:27017/${dbName}?replicaSet=rs0&directConnection=true`;
@@ -26,7 +29,10 @@ export async function startTestApp(env: Record<string, string> = {}) {
 
   const { AppModule } = await import('../src/app.module.js');
   const { configureApp } = await import('../src/main.js');
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+  let builder = Test.createTestingModule({ imports: [AppModule] });
+  for (const o of overrides) builder = builder.overrideProvider(o.provide).useValue(o.useValue);
+  const moduleRef = await builder.compile();
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
     logger: process.env.TEST_LOG ? ['error'] : false,
   });
   configureApp(app);

@@ -27,6 +27,7 @@ import {
 import { toast } from '../lib/toast.ts'
 import { useLoad } from '../lib/useLoad.ts'
 import { useSheet } from '../lib/useSheet.ts'
+import { PaymentsTab } from './SettingsPayments.tsx'
 
 type Tab = 'loja' | 'equipe' | 'pagamentos'
 
@@ -730,25 +731,5 @@ function MemberSheet({
         </div>
       </div>
     </dialog>
-  )
-}
-
-// ---------- Pagamentos ----------
-
-function PaymentsTab() {
-  return (
-    <section className="card empty reveal" style={stagger(2)}>
-      <span className="empty-icon">
-        <Icon name="card" size={26} />
-      </span>
-      <h2>Receber pelo site</h2>
-      <p>
-        Pix, cartão e boleto direto na loja virtual estão em preparação. Enquanto isso, o botão de finalizar a compra fica
-        desligado e os clientes falam com a loja pelo WhatsApp cadastrado em Dados da loja.
-      </p>
-      <Link viewTransition to="/configuracoes" className="btn btn-ghost btn-sm">
-        Conferir o WhatsApp
-      </Link>
-    </section>
   )
 }

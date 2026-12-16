@@ -162,3 +162,62 @@ export const dashboardOrigin = () => process.env.DASHBOARD_ORIGIN ?? 'http://loc
 
 /** Primeiro valor de um parâmetro da URL. */
 export const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+// ---------- Finalização da compra ----------
+
+export type ShippingOption = { id: string; carrier: string; service: string; priceCents: number; deadlineDays: number };
+
+export type OrderStatus = 'pending' | 'paid' | 'preparing' | 'shipped' | 'delivered' | 'canceled';
+
+/** Pedido como o cliente vê na página dele (link com código). */
+export type PublicOrder = {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  placedAt: string;
+  store: { name: string; whatsapp: string | null; email: string | null };
+  customer: { name: string; email: string };
+  items: { name: string; variantLabel: string; image: string | null; quantity: number; unitPriceCents: number; totalCents: number }[];
+  subtotalCents: number;
+  shippingCents: number;
+  discountCents: number;
+  totalCents: number;
+  shipping: {
+    carrier: string;
+    service: string;
+    deadlineDays: number | null;
+    trackingCode: string | null;
+    address: { recipient?: string; zip: string; street: string; number: string; complement?: string; district: string; city: string; state: string };
+  };
+  payment: {
+    method: 'pix' | 'card';
+    paidAt: string | null;
+    expiresAt: string | null;
+    invoiceUrl: string | null;
+    pix: { payload: string; image: string } | null;
+  };
+};
+
+/** A loja está recebendo pedidos online? (conta de pagamento aprovada, endereço de envio e frete configurados) */
+export async function checkoutAvailable(slug: string): Promise<boolean> {
+  const data = await get<{ available: boolean }>(`${s(slug)}/checkout`);
+  return !!data?.available;
+}
+
+/**
+ * Repassa um pedido do navegador para a API pública da loja, devolvendo o
+ * status e a resposta como vieram (as mensagens de erro já são para o cliente).
+ */
+export async function forwardToApi(slug: string, path: string, init: { method: 'GET' | 'POST'; body?: unknown }) {
+  try {
+    const res = await fetch(`${API_URL}/public/storefront/${s(slug)}/${path}`, {
+      method: init.method,
+      headers: init.body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      cache: 'no-store',
+    });
+    return { status: res.status, body: await res.json().catch(() => null) };
+  } catch {
+    return { status: 503, body: { message: 'A loja não respondeu agora. Tente de novo em instantes.' } };
+  }
+}

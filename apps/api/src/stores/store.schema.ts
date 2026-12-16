@@ -41,6 +41,31 @@ const AppearanceSchema = new Schema(
   { _id: false },
 );
 
+/**
+ * Conta de recebimento da loja no gateway (subconta do Asaas). A chave de API
+ * fica criptografada e nunca sai da API.
+ */
+const PaymentsSchema = new Schema(
+  {
+    provider: { type: String, enum: ['asaas'], required: true },
+    /** `creating`: pedido de abertura em andamento (evita abrir duas contas). */
+    state: { type: String, enum: ['creating', 'active'], required: true },
+    accountId: String,
+    walletId: String,
+    apiKeySealed: String,
+    status: { commercialInfo: String, bankAccountInfo: String, documentation: String, general: String },
+    /** Dados informados na abertura, além dos da loja. */
+    incomeCents: Number,
+    companyType: String,
+    birthDate: String,
+    activatedAt: Date,
+    checkedAt: Date,
+    /** A conta já tem chave Pix (criada pela Opta na aprovação ou no primeiro Pix). */
+    pixKey: Boolean,
+  },
+  { _id: false },
+);
+
 /** A loja (tenant). Não leva storeId: ela é a raiz. */
 export const StoreSchema = new Schema(
   {
@@ -63,11 +88,14 @@ export const StoreSchema = new Schema(
     orderSeq: { type: Number, default: 1000 },
     /** Sem valor até o lojista salvar a aparência pela primeira vez (a loja usa o padrão). */
     appearance: { type: AppearanceSchema, default: undefined },
+    payments: { type: PaymentsSchema, default: undefined },
   },
   { timestamps: true, collection: 'stores' },
 );
 
 export type Store = InferSchemaType<typeof StoreSchema> & { _id: Types.ObjectId };
+StoreSchema.index({ 'payments.accountId': 1 }, { sparse: true });
+
 export const STORE_MODEL = 'Store';
 
 /** Slugs que não podem virar loja (subdomínios da plataforma). */

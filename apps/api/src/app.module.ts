@@ -25,6 +25,12 @@ import { OrdersService } from './orders/orders.service.js';
 import { StorePolicy } from './common/store.policy.js';
 import { type Env, validateEnv } from './config/env.js';
 import { ModelsModule } from './database/models.module.js';
+import { AsaasGateway } from './payments/asaas.gateway.js';
+import { PaymentGateway } from './payments/payment-gateway.js';
+import { PaymentsController, PaymentsService } from './payments/payments.js';
+import { AsaasWebhookController } from './payments/webhook.js';
+import { CheckoutController, CheckoutService } from './checkout/checkout.js';
+import { MelhorEnvioShipping, ShippingProvider } from './shipping/shipping.js';
 import { HealthController } from './health/health.controller.js';
 import { StockController, StockService } from './stock/stock.js';
 import { AppearanceController, AppearanceService } from './stores/appearance.js';
@@ -133,6 +139,9 @@ function uploadsRoot(dir: string) {
     PartnersController,
     FinanceController,
     UploadsController,
+    PaymentsController,
+    AsaasWebhookController,
+    CheckoutController,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -152,6 +161,11 @@ function uploadsRoot(dir: string) {
     PartnersService,
     FinanceService,
     UploadsService,
+    PaymentsService,
+    CheckoutService,
+    { provide: ShippingProvider, useClass: MelhorEnvioShipping },
+    // Gateway de pagamento atrás da camada própria (os testes trocam por um falso).
+    { provide: PaymentGateway, useClass: AsaasGateway },
   ],
 })
 export class AppModule {}

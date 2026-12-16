@@ -2289,3 +2289,103 @@ li[data-low] .level > i {
   margin-left: 6px;
   vertical-align: 1px;
 }
+
+/* Configurações → Pagamentos */
+.pay-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pay;
+}
+
+.pay-steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 38px;
+  font-size: 14px;
+  color: var(--ink-2);
+  counter-increment: pay;
+}
+
+.pay-steps li::before {
+  content: counter(pay);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pay-steps li[data-done]::before {
+  content: '✓';
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--card);
+}
+
+.pay-steps strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.pay-fee {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.pay-status {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pay-status li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.pay-status li:last-child {
+  border-bottom: 0;
+  font-weight: 650;
+}
+
+.pay-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.pay-foot > .muted {
+  margin-right: auto;
+}
+
+.input input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
