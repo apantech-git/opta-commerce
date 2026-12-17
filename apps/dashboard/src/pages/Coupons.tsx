@@ -119,7 +119,7 @@ function CouponsView({ creating, onCreated }: { creating: boolean; onCreated: ()
       replace(res)
       toast(res.active ? `${res.code} voltou a valer` : `${res.code} pausado`)
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : 'Não foi possível mudar o cupom agora.')
+      toast.error(err instanceof ApiError ? err.message : 'Não foi possível mudar o cupom agora.')
     } finally {
       setBusy(null)
     }
@@ -128,9 +128,9 @@ function CouponsView({ creating, onCreated }: { creating: boolean; onCreated: ()
   async function copy(code: string) {
     try {
       await navigator.clipboard.writeText(code)
-      toast(`Código ${code} copiado`)
+      toast.info(`Código ${code} copiado`)
     } catch {
-      toast('Não deu para copiar. Selecione o código e copie.')
+      toast.error('Não deu para copiar. Selecione o código e copie.')
     }
   }
 

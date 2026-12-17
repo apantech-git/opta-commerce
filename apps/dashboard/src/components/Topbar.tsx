@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { useTheme } from '../lib/theme.ts'
 import { Icon } from './Icon.tsx'
+import { Notifications } from './Notifications.tsx'
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const { theme, toggle } = useTheme()
@@ -43,10 +44,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           <Icon name="sun" className="sun" />
           <Icon name="moon" className="moon" />
         </button>
-        <button type="button" className="icon-btn bell" aria-label="Notificações (há novas)" data-tip="Notificações">
-          <Icon name="bell" />
-          <span className="dot" aria-hidden="true" />
-        </button>
+        <Notifications />
         <Link viewTransition to="/ajuda" className="icon-btn" aria-label="Ajuda" data-tip="Ajuda">
           <Icon name="help" />
         </Link>

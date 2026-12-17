@@ -1,4 +1,5 @@
 import { api } from './api.ts'
+import { changed } from './notifications.ts'
 
 /** Tipos e chamadas de categorias, produtos e fotos (espelham a API). */
 
@@ -91,12 +92,12 @@ export const listProducts = (q: { page: number; search?: string; status?: Produc
 
 export const getProduct = (id: string) => api<Product>(`/products/${id}`)
 
-export const createProduct = (body: ProductPayload) => api<Product>('/products', { method: 'POST', body })
+export const createProduct = (body: ProductPayload) => changed(api<Product>('/products', { method: 'POST', body }))
 
 export const updateProduct = (id: string, body: ProductPayload) =>
-  api<Product>(`/products/${id}`, { method: 'PATCH', body })
+  changed(api<Product>(`/products/${id}`, { method: 'PATCH', body }))
 
-export const archiveProduct = (id: string) => api<void>(`/products/${id}`, { method: 'DELETE' })
+export const archiveProduct = (id: string) => changed(api<void>(`/products/${id}`, { method: 'DELETE' }))
 
 export const listCategories = () => api<Category[]>('/categories')
 

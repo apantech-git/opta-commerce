@@ -583,7 +583,7 @@ function AddMemberSheet({ onClose, onAdded }: { onClose: () => void; onAdded: (m
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => {
-                void navigator.clipboard.writeText(access).then(() => toast('Dados de acesso copiados'))
+                void navigator.clipboard.writeText(access).then(() => toast.info('Dados de acesso copiados'))
               }}
             >
               <Icon name="copy" size={16} /> Copiar

@@ -789,7 +789,7 @@ function Sales({ month, params, update }: { month: string; params: URLSearchPara
       const all = await listSales({ month, page: 1, status, method: method || undefined, sort: 'oldest', all: true })
       downloadCsv(month, status, all.items)
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : 'Não foi possível gerar a planilha.')
+      toast.error(err instanceof ApiError ? err.message : 'Não foi possível gerar a planilha.')
     } finally {
       setExporting(false)
     }

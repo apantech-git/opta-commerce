@@ -1,0 +1,225 @@
+import { CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
+import { Controller, Get, Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Model } from 'mongoose';
+import { PRODUCT_MODEL, type Product } from '../catalog/catalog.schemas.js';
+import type { AuthUser } from '../common/auth-user.js';
+import { notFound } from '../common/errors.js';
+import { StorePolicy } from '../common/store.policy.js';
+import { ORDER_MODEL, type Order } from '../orders/orders.schemas.js';
+import { StockService } from '../stock/stock.js';
+import { STORE_MODEL, type Store } from '../stores/store.schema.js';
+
+/**
+ * - `setup`: passo da configuração da loja que falta (some quando é feito).
+ * - `action`: algo esperando o lojista agora (pedidos para enviar, conta recusada).
+ * - `info`: andamento, sem nada a fazer (conta em análise).
+ */
+export type NoticeKind = 'setup' | 'action' | 'info';
+
+export type Notice = {
+  /** Muda quando o conteúdo muda: o painel marca como "nova" só o que ainda não viu. */
+  id: string;
+  kind: NoticeKind;
+  title: string;
+  body: string;
+  href: string;
+  cta: string;
+};
+
+/** Passos para a loja vender pelo site, na ordem em que fazem sentido. */
+type Step = { key: string; done: boolean };
+
+/** Rótulos dos itens que o Asaas analisa. */
+const ASAAS_ITEMS: Record<string, string> = {
+  commercialInfo: 'dados comerciais',
+  bankAccountInfo: 'conta bancária',
+  documentation: 'documentos',
+};
+
+/**
+ * Avisos do sino do Dashboard, calculados na hora a partir do estado da loja:
+ * nada fica guardado, então um aviso some assim que o lojista resolve o que ele pede.
+ */
+@Injectable()
+export class NotificationsService {
+  constructor(
+    @InjectModel(STORE_MODEL) private readonly stores: Model<Store>,
+    @InjectModel(PRODUCT_MODEL) private readonly products: Model<Product>,
+    @InjectModel(ORDER_MODEL) private readonly orders: Model<Order>,
+    private readonly stock: StockService,
+  ) {}
+
+  async list(user: AuthUser) {
+    const store = await this.stores.findById(user.storeId).lean();
+    if (!store) throw notFound('Loja não encontrada.');
+    const storeId = user.storeId;
+    const owner = user.role === 'owner';
+    const [products, toShip, stock] = await Promise.all([
+      this.products.countDocuments({ storeId, status: 'active' }),
+      this.orders.countDocuments({ storeId, status: { $in: ['paid', 'preparing'] } }),
+      this.stock.summary(storeId),
+    ]);
+
+    const items: Notice[] = [];
+
+    if (toShip > 0) {
+      items.push({
+        id: `orders-to-ship:${toShip}`,
+        kind: 'action',
+        title: toShip === 1 ? '1 pedido para enviar' : `${toShip} pedidos para enviar`,
+        body: 'Pagos e esperando a separação ou o envio.',
+        href: '/pedidos',
+        cta: 'Ver pedidos',
+      });
+    }
+
+    if (stock.low > 0 || stock.out > 0) {
+      const parts = [
+        stock.out > 0 && (stock.out === 1 ? '1 variação esgotada' : `${stock.out} variações esgotadas`),
+        stock.low > 0 && (stock.low === 1 ? '1 no estoque mínimo' : `${stock.low} no estoque mínimo`),
+      ].filter((v): v is string => !!v);
+      items.push({
+        id: `stock:${stock.out}:${stock.low}`,
+        kind: 'action',
+        title: 'Estoque para repor',
+        body: `${listPt(parts)}. Produto esgotado não pode ser comprado na loja.`,
+        href: stock.low > 0 ? '/estoque?baixo=1' : '/estoque',
+        cta: 'Ver estoque',
+      });
+    }
+
+    const profileMissing = [
+      !store.document && 'CPF ou CNPJ',
+      !store.legalName && 'razão social ou nome completo',
+      !store.email && 'e-mail',
+      !store.whatsapp && 'WhatsApp',
+    ].filter((v): v is string => !!v);
+    const pay = store.payments;
+    const general = pay?.state === 'active' ? (pay.status?.general ?? 'PENDING') : null;
+
+    const steps: Step[] = [
+      { key: 'profile', done: profileMissing.length === 0 },
+      { key: 'address', done: !!store.address?.zip },
+      { key: 'products', done: products > 0 },
+      { key: 'appearance', done: !!store.appearance },
+      { key: 'payments', done: general === 'APPROVED' },
+    ];
+
+    // Configuração da loja: só o dono mexe nos dados, endereço e pagamentos.
+    if (owner) {
+      if (profileMissing.length) {
+        items.push({
+          id: `setup-profile:${profileMissing.length}`,
+          kind: 'setup',
+          title: 'Complete os dados da loja',
+          body: `Falta ${listPt(profileMissing)}. Eles aparecem para os clientes e são pedidos para ativar os pagamentos.`,
+          href: '/configuracoes?aba=loja',
+          cta: 'Completar dados',
+        });
+      }
+      if (!store.address?.zip) {
+        items.push({
+          id: 'setup-address',
+          kind: 'setup',
+          title: 'Informe o endereço de envio',
+          body: 'É de onde saem as encomendas. Sem ele, a loja não calcula o frete nem fecha pedidos.',
+          href: '/configuracoes?aba=loja',
+          cta: 'Informar endereço',
+        });
+      }
+      items.push(...this.paymentNotices(store));
+    }
+
+    if (products === 0) {
+      items.push({
+        id: 'setup-products',
+        kind: 'setup',
+        title: 'Cadastre o primeiro produto',
+        body: 'A loja só mostra produtos ativos e com estoque.',
+        href: '/produtos/novo',
+        cta: 'Cadastrar produto',
+      });
+    }
+    if (owner && !store.appearance) {
+      items.push({
+        id: 'setup-appearance',
+        kind: 'setup',
+        title: 'Deixe a loja com a sua cara',
+        body: 'Escolha o modelo, as cores e a logo. Até lá, a loja usa o visual padrão.',
+        href: '/aparencia',
+        cta: 'Personalizar',
+      });
+    }
+
+    return {
+      items,
+      setup: owner ? { done: steps.filter((s) => s.done).length, total: steps.length } : null,
+    };
+  }
+
+  /** Conta de recebimento no Asaas: abrir, acompanhar a análise ou corrigir o que foi recusado. */
+  private paymentNotices(store: Store): Notice[] {
+    const pay = store.payments;
+    const href = '/configuracoes?aba=pagamentos';
+    if (!pay || pay.state !== 'active') {
+      return [
+        {
+          id: 'setup-payments',
+          kind: 'setup',
+          title: 'Ative os pagamentos com o Asaas',
+          body: 'Abra a conta de recebimento da loja para vender por Pix e cartão. O dinheiro das vendas cai nela.',
+          href,
+          cta: 'Ativar pagamentos',
+        },
+      ];
+    }
+    const s = pay.status ?? {};
+    if (s.general === 'APPROVED') return [];
+    const rejected = Object.entries(ASAAS_ITEMS).filter(([k]) => s[k as keyof typeof s] === 'REJECTED').map(([, v]) => v);
+    if (s.general === 'REJECTED' || rejected.length) {
+      return [
+        {
+          id: `payments-rejected:${rejected.join(',')}`,
+          kind: 'action',
+          title: 'O Asaas recusou a conta de pagamento',
+          body: rejected.length
+            ? `Revise ${listPt(rejected)} e envie de novo. A loja não vende pelo site até a aprovação.`
+            : 'Veja o motivo no Asaas e corrija para a loja vender pelo site.',
+          href,
+          cta: 'Ver o que corrigir',
+        },
+      ];
+    }
+    const waiting = Object.entries(ASAAS_ITEMS).filter(([k]) => s[k as keyof typeof s] !== 'APPROVED').map(([, v]) => v);
+    return [
+      {
+        id: `payments-review:${waiting.join(',')}`,
+        kind: 'info',
+        title: 'Conta de pagamento em análise',
+        body: waiting.length
+          ? `O Asaas ainda confere ${listPt(waiting)}. Se pedirem documentos, o aviso chega no e-mail da loja.`
+          : 'O Asaas está concluindo a análise. Avisamos aqui quando a loja puder vender.',
+        href,
+        cta: 'Acompanhar',
+      },
+    ];
+  }
+}
+
+/** "a, b e c". */
+function listPt(items: string[]) {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`;
+}
+
+@Controller('notifications')
+export class NotificationsController {
+  constructor(private readonly notifications: NotificationsService) {}
+
+  @Get()
+  @Can(StorePolicy, 'operate')
+  list(@CurrentUser() user: AuthUser) {
+    return this.notifications.list(user);
+  }
+}

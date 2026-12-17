@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { api } from './api.ts'
+import { changed } from './notifications.ts'
 import type { Page } from './catalog.ts'
 
 /** Pedidos e clientes (espelham a API). */
@@ -113,7 +114,7 @@ export async function changeOrderStatus(
 ) {
   const order = await api<Order>(`/orders/${id}/status`, { method: 'POST', body })
   void refreshOrderSummary()
-  return order
+  return changed(Promise.resolve(order))
 }
 
 // ---------- Resumo por status (abas e o número no menu) ----------

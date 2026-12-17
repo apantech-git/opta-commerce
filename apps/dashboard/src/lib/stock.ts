@@ -1,4 +1,5 @@
 import { api } from './api.ts'
+import { changed } from './notifications.ts'
 import type { Page } from './catalog.ts'
 
 /** Saldos, ajustes e histórico de estoque (espelham a API). */
@@ -79,10 +80,10 @@ export function listMovements(q: { page: number; variantId?: string; limit?: num
 export type AdjustResult = { stock: number; reserved: number; available: number; minStock: number; lowStock: boolean }
 
 export const adjustStock = (body: { variantId: string; type: AdjustType; quantity: number; reason: Reason; note: string }) =>
-  api<AdjustResult>('/stock/adjustments', { method: 'POST', body })
+  changed(api<AdjustResult>('/stock/adjustments', { method: 'POST', body }))
 
 export const setMinStock = (variantId: string, minStock: number) =>
-  api<AdjustResult>(`/stock/${variantId}`, { method: 'PATCH', body: { minStock } })
+  changed(api<AdjustResult>(`/stock/${variantId}`, { method: 'PATCH', body: { minStock } }))
 
 export type StockSummary = { variants: number; units: number; reserved: number; valueCents: number; low: number; out: number }
 export const stockSummary = () => api<StockSummary>('/stock/summary')

@@ -500,7 +500,9 @@
 }
 
 .sheet[open] {
-  animation: sheet-in var(--t-slow) var(--ease) both;
+  /* backwards: depois de entrar, o popup fica sem transform e o toast dentro dele
+     volta a se posicionar pela tela, sem rolar junto com o conteúdo. */
+  animation: sheet-in var(--t-slow) var(--ease) backwards;
 }
 
 .sheet::backdrop {

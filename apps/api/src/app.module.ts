@@ -33,6 +33,7 @@ import { PaymentsController, PaymentsService } from './payments/payments.js';
 import { AsaasWebhookController } from './payments/webhook.js';
 import { CheckoutController, CheckoutService } from './checkout/checkout.js';
 import { MelhorEnvioShipping, ShippingProvider } from './shipping/shipping.js';
+import { NotificationsController, NotificationsService } from './notifications/notifications.js';
 import { HealthController } from './health/health.controller.js';
 import { StockController, StockService } from './stock/stock.js';
 import { AppearanceController, AppearanceService } from './stores/appearance.js';
@@ -147,6 +148,7 @@ function uploadsRoot(dir: string) {
     CheckoutController,
     StorefrontAccountController,
     CustomerAuthController,
+    NotificationsController,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -169,6 +171,7 @@ function uploadsRoot(dir: string) {
     PaymentsService,
     CheckoutService,
     AccountsService,
+    NotificationsService,
     { provide: SocialLogin, useClass: OAuthSocialLogin },
     { provide: ShippingProvider, useClass: MelhorEnvioShipping },
     // Gateway de pagamento atrás da camada própria (os testes trocam por um falso).

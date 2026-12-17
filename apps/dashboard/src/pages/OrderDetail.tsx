@@ -55,7 +55,7 @@ export function OrderDetail() {
       set(await changeOrderStatus(order.id, { status }))
       toast(status === 'preparing' ? `Pedido #${order.number} em separação` : `Pedido #${order.number} entregue`)
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : 'Não foi possível mudar o status agora.')
+      toast.error(err instanceof ApiError ? err.message : 'Não foi possível mudar o status agora.')
       setVersion((v) => v + 1)
     } finally {
       setBusy(false)
@@ -340,9 +340,9 @@ function TrackingCode({ code }: { code: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(code)
-      toast('Código de rastreio copiado')
+      toast.info('Código de rastreio copiado')
     } catch {
-      toast('Não foi possível copiar')
+      toast.error('Não foi possível copiar')
     }
   }
   return (

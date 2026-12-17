@@ -207,7 +207,7 @@ export function PartnerDetail() {
       toast('Repasse desfeito')
       reload()
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : 'Não foi possível desfazer agora.')
+      toast.error(err instanceof ApiError ? err.message : 'Não foi possível desfazer agora.')
     }
   }
 

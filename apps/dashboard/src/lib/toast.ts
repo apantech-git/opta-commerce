@@ -1,8 +1,13 @@
 import { useSyncExternalStore } from 'react'
 
-/** Avisos curtos que sobem do rodapé ("Produto salvo", "Estoque ajustado"). */
+/**
+ * Avisos curtos que sobem do rodapé ("Produto salvo", "Estoque ajustado").
+ * Três tons: sucesso (o padrão), erro, quando algo não deu certo e não há um
+ * formulário onde mostrar, e informação, para o que não é nem um nem outro.
+ */
 
-export type Toast = { id: number; text: string; leaving?: boolean }
+export type ToastTone = 'success' | 'error' | 'info'
+export type Toast = { id: number; text: string; tone: ToastTone; leaving?: boolean }
 
 let toasts: Toast[] = []
 let seq = 0
@@ -20,12 +25,20 @@ export function dismiss(id: number) {
   setTimeout(() => set(toasts.filter((t) => t.id !== id)), LEAVE_MS)
 }
 
-/** Mostra um aviso por alguns segundos. No máximo três ficam na tela. */
-export function toast(text: string, ms = 3200) {
+function show(text: string, tone: ToastTone, ms: number) {
   const id = ++seq
-  set([...toasts.slice(-2), { id, text }])
+  set([...toasts.slice(-2), { id, text, tone }])
   setTimeout(() => dismiss(id), ms)
 }
+
+/** Mostra um aviso por alguns segundos. No máximo três ficam na tela. */
+export function toast(text: string, ms = 3200) {
+  show(text, 'success', ms)
+}
+
+/** Algo deu errado: fica um pouco mais na tela, para dar tempo de ler. */
+toast.error = (text: string, ms = 5200) => show(text, 'error', ms)
+toast.info = (text: string, ms = 3200) => show(text, 'info', ms)
 
 export function useToasts() {
   return useSyncExternalStore(

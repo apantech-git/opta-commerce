@@ -1,4 +1,5 @@
 import { api } from './api.ts'
+import { changed } from './notifications.ts'
 import type { Role } from './auth.ts'
 
 /** Configurações: dados da loja e equipe. */
@@ -40,7 +41,7 @@ export type StoreUpdate = {
 export type Member = { userId: string; name: string; email: string; role: Role; since: string }
 
 export const getStore = () => api<StoreInfo>('/store')
-export const saveStore = (body: StoreUpdate) => api<StoreInfo>('/store', { method: 'PATCH', body })
+export const saveStore = (body: StoreUpdate) => changed(api<StoreInfo>('/store', { method: 'PATCH', body }))
 
 export const listMembers = () => api<Member[]>('/store/members')
 export const addMember = (body: { name: string; email: string; role: Role; password?: string }) =>
@@ -127,9 +128,9 @@ export type PaymentsInfo = {
 
 export const getPayments = () => api<PaymentsInfo>('/store/payments')
 export const activatePayments = (body: { incomeCents: number; companyType?: CompanyType; birthDate?: string }) =>
-  api<PaymentsInfo>('/store/payments', { method: 'POST', body })
-export const refreshPayments = () => api<PaymentsInfo>('/store/payments/refresh', { method: 'POST' })
-export const approveSandbox = () => api<PaymentsInfo>('/store/payments/sandbox-approve', { method: 'POST' })
+  changed(api<PaymentsInfo>('/store/payments', { method: 'POST', body }))
+export const refreshPayments = () => changed(api<PaymentsInfo>('/store/payments/refresh', { method: 'POST' }))
+export const approveSandbox = () => changed(api<PaymentsInfo>('/store/payments/sandbox-approve', { method: 'POST' }))
 
 export const companyTypes: { value: CompanyType; label: string }[] = [
   { value: 'MEI', label: 'MEI' },

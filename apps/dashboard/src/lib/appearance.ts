@@ -1,5 +1,6 @@
 import { type Appearance, type ResolvedAppearance, storeHost } from '@opta/shared'
 import { api } from './api.ts'
+import { changed } from './notifications.ts'
 
 /** Aparência da loja como o painel recebe: `saved` diz se o lojista já salvou alguma vez. */
 export type StoreAppearance = ResolvedAppearance & { saved: boolean }
@@ -15,7 +16,7 @@ export function saveAppearance(a: Appearance) {
     texts: a.texts,
     intro: a.intro,
   }
-  return api<StoreAppearance>('/store/appearance', { method: 'PUT', body })
+  return changed(api<StoreAppearance>('/store/appearance', { method: 'PUT', body }))
 }
 
 export type PreviewPage = 'intro' | 'inicio' | 'catalogo' | 'produto'

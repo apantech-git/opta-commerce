@@ -123,9 +123,9 @@ export function AppearancePage() {
         setStep('edit')
         // Abre a seção do primeiro campo com problema.
         openSection(sectionOf(Object.keys(err.fields)[0]!))
-        toast('Confira os campos marcados.')
+        toast.error('Confira os campos marcados.')
       } else {
-        toast(err instanceof ApiError ? err.message : 'Não foi possível salvar agora.')
+        toast.error(err instanceof ApiError ? err.message : 'Não foi possível salvar agora.')
       }
     } finally {
       setSaving(false)
@@ -747,7 +747,7 @@ function ImageField({ kind, url, onChange, error }: { kind: 'logo' | 'banner'; u
       const img = await uploadImage(file)
       onChange({ id: img.id, url: img.url })
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : 'Não foi possível enviar a imagem.')
+      toast.error(err instanceof ApiError ? err.message : 'Não foi possível enviar a imagem.')
     } finally {
       setBusy(false)
       if (input.current) input.current.value = ''

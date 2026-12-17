@@ -123,7 +123,7 @@ function Board() {
       )
       toast(to === 'preparing' ? `Pedido #${o.number} em separação` : `Pedido #${o.number} entregue`)
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : 'Não foi possível mudar o status agora.')
+      toast.error(err instanceof ApiError ? err.message : 'Não foi possível mudar o status agora.')
     } finally {
       setBusy(null)
     }
