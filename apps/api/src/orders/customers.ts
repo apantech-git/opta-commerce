@@ -14,7 +14,9 @@ import { toOrderRow } from './orders.service.js';
 
 const listCustomersQuery = pageQuery.extend({
   search: z.string().trim().max(100).optional(),
-  sort: z.enum(['recent', 'spent', 'orders', 'name']).default('recent'),
+  sort: z.enum(['recent', 'spent', 'orders', 'name', 'signup']).default('recent'),
+  /** Com conta na loja, só compras sem conta, ou todos. */
+  account: z.enum(['all', 'yes', 'no']).default('all'),
 });
 type ListCustomersQuery = z.infer<typeof listCustomersQuery>;
 
@@ -23,7 +25,20 @@ const SORTS: Record<ListCustomersQuery['sort'], Record<string, 1 | -1>> = {
   spent: { totalSpentCents: -1, _id: -1 },
   orders: { ordersCount: -1, totalSpentCents: -1, _id: -1 },
   name: { name: 1, _id: 1 },
+  signup: { accountCreatedAt: -1, _id: -1 },
 };
+
+/** Como o cliente entra na loja: e-mail e senha, Google, Facebook (vazio: sem conta). */
+function accountOf(c: Customer) {
+  if (!c.accountCreatedAt) return null;
+  return {
+    createdAt: c.accountCreatedAt,
+    providers: [...(c.passwordHash ? ['email'] : []), ...(c.googleId ? ['google'] : []), ...(c.facebookId ? ['facebook'] : [])],
+    termsAcceptedAt: c.termsAcceptedAt ?? null,
+    termsVersion: c.termsVersion ?? null,
+    lastLoginAt: c.lastLoginAt ?? null,
+  };
+}
 
 function toCustomerRow(c: Customer) {
   return {
@@ -36,6 +51,7 @@ function toCustomerRow(c: Customer) {
     totalSpentCents: c.totalSpentCents,
     firstOrderAt: c.firstOrderAt ?? null,
     lastOrderAt: c.lastOrderAt ?? null,
+    account: accountOf(c),
   };
 }
 
@@ -49,6 +65,8 @@ export class CustomersService {
 
   async list(storeId: string, q: ListCustomersQuery): Promise<Page<ReturnType<typeof toCustomerRow>>> {
     const filter: Record<string, unknown> = { storeId };
+    if (q.account === 'yes') filter.accountCreatedAt = { $exists: true };
+    if (q.account === 'no') filter.accountCreatedAt = { $exists: false };
     if (q.search) {
       const rx = new RegExp(escapeRegex(q.search), 'i');
       const phone = q.search.replace(/\D/g, '');
@@ -60,6 +78,7 @@ export class CustomersService {
         .sort(SORTS[q.sort])
         .skip((q.page - 1) * q.limit)
         .limit(q.limit)
+        .select('+passwordHash')
         .lean(),
       this.customers.countDocuments(filter),
     ]);
@@ -69,10 +88,11 @@ export class CustomersService {
   /** Total de clientes, quantos voltaram a comprar, quanto gastaram e ticket médio. */
   async summary(storeId: string) {
     const since = new Date(Date.now() - 30 * 86_400_000);
-    const [total, returning, newLast30, [sums]] = await Promise.all([
+    const [total, returning, newLast30, accounts, [sums]] = await Promise.all([
       this.customers.countDocuments({ storeId }),
       this.customers.countDocuments({ storeId, ordersCount: { $gte: 2 } }),
       this.customers.countDocuments({ storeId, firstOrderAt: { $gte: since } }),
+      this.customers.countDocuments({ storeId, accountCreatedAt: { $exists: true } }),
       this.customers.aggregate<{ spent: number; orders: number }>([
         { $match: { storeId: oid(storeId) } },
         { $group: { _id: null, spent: { $sum: '$totalSpentCents' }, orders: { $sum: '$ordersCount' } } },
@@ -84,6 +104,7 @@ export class CustomersService {
       total,
       returning,
       newLast30,
+      accounts,
       totalSpentCents: spent,
       averageTicketCents: orders ? Math.round(spent / orders) : 0,
     };
@@ -91,7 +112,7 @@ export class CustomersService {
 
   /** Ficha do cliente com os pedidos mais recentes (todos os status). */
   async get(storeId: string, id: string) {
-    const c = await this.customers.findOne({ storeId, _id: id }).lean();
+    const c = await this.customers.findOne({ storeId, _id: id }).select('+passwordHash').lean();
     if (!c) throw notFound('Cliente não encontrado.');
     const orders = await this.orders.find({ storeId, customerId: id }).sort({ placedAt: -1 }).limit(50).lean();
     return {

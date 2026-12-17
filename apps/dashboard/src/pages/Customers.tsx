@@ -10,10 +10,12 @@ import type { Page } from '../lib/catalog.ts'
 import { stagger } from '../lib/motion.ts'
 import {
   customerSummary,
+  type CustomerAccountFilter,
   type CustomerRow,
   type CustomerSort,
   formatPhone,
   listCustomers,
+  loginLabel,
   whatsappUrl,
   whenLabel,
 } from '../lib/orders.ts'
@@ -26,6 +28,13 @@ const sorts: { value: CustomerSort; label: string }[] = [
   { value: 'spent', label: 'Mais gastaram' },
   { value: 'orders', label: 'Mais compras' },
   { value: 'name', label: 'A–Z' },
+  { value: 'signup', label: 'Novas contas' },
+]
+
+const accountFilters: { value: CustomerAccountFilter; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'yes', label: 'Com conta' },
+  { value: 'no', label: 'Sem conta' },
 ]
 
 /** Clientes como agenda: indicadores no topo e um cartão de contato por pessoa. */
@@ -34,6 +43,8 @@ export function Customers() {
   const search = params.get('busca') ?? ''
   const raw = params.get('ordem') as CustomerSort | null
   const sort = sorts.some((s) => s.value === raw) ? raw! : 'recent'
+  const rawAccount = params.get('conta') as CustomerAccountFilter | null
+  const account = accountFilters.some((f) => f.value === rawAccount) ? rawAccount! : 'all'
   const page = Math.max(1, Number(params.get('pagina')) || 1)
   const [typed, setTyped] = useState(search)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -41,8 +52,8 @@ export function Customers() {
 
   const summary = useLoad('summary', customerSummary, '')
   const { data, error } = useLoad<Page<CustomerRow>>(
-    JSON.stringify([page, search, sort]),
-    () => listCustomers({ page, search: search || undefined, sort, limit: 24 }),
+    JSON.stringify([page, search, sort, account]),
+    () => listCustomers({ page, search: search || undefined, sort, account, limit: 24 }),
     'Não foi possível carregar os clientes.',
   )
 
@@ -71,12 +82,12 @@ export function Customers() {
       <div className="page-head reveal" style={stagger(0)}>
         <div>
           <h1>Clientes</h1>
-          <p>Quem comprou na loja, com o histórico e o contato.</p>
+          <p>Quem comprou ou criou conta na loja, com o histórico e o contato.</p>
         </div>
       </div>
 
       <div className="grid grid-kpi stat-row">
-        <Stat i={1} icon="users" label="Clientes" value={s?.total ?? null} note={s ? `${intFmt.format(s.newLast30)} novos nos últimos 30 dias` : undefined} />
+        <Stat i={1} icon="users" label="Clientes" value={s?.total ?? null} note={s ? `${intFmt.format(s.accounts)} com conta, ${intFmt.format(s.newLast30)} novos em 30 dias` : undefined} />
         <Stat i={2} icon="history" label="Voltaram a comprar" value={s?.returning ?? null} note={s ? `${pct}% dos clientes` : undefined} />
         <Stat i={3} icon="ticket" label="Ticket médio" value={s?.averageTicketCents ?? null} format={(v) => formatBRL(Math.round(v))} note="por compra paga" />
         <Stat i={4} icon="money" label="Total comprado" value={s?.totalSpentCents ?? null} format={(v) => formatBRL(Math.round(v))} note="soma das compras pagas" />
@@ -88,6 +99,7 @@ export function Customers() {
           <span className="sr-only">Buscar clientes</span>
           <input type="search" placeholder="Nome, e-mail ou telefone" value={typed} onChange={(e) => onType(e.target.value)} />
         </label>
+        <Segmented scroll label="Filtrar por conta na loja" options={accountFilters} value={account} onChange={(v) => update({ conta: v === 'all' ? '' : v, pagina: '' })} />
         <Segmented scroll label="Ordenar clientes" options={sorts} value={sort} onChange={(v) => update({ ordem: v === 'recent' ? '' : v, pagina: '' })} />
       </div>
 
@@ -105,8 +117,14 @@ export function Customers() {
           <span className="empty-icon">
             <Icon name="users" size={26} />
           </span>
-          <h2>{search ? 'Nada encontrado' : 'Nenhum cliente ainda'}</h2>
-          <p>{search ? 'Busque pelo nome, e-mail ou telefone.' : 'Quem comprar na loja aparece aqui, com o histórico de pedidos.'}</p>
+          <h2>{search || account !== 'all' ? 'Nada encontrado' : 'Nenhum cliente ainda'}</h2>
+          <p>
+            {search
+              ? 'Busque pelo nome, e-mail ou telefone.'
+              : account !== 'all'
+                ? 'Nenhum cliente neste filtro.'
+                : 'Quem criar conta ou comprar na loja aparece aqui, com o histórico de pedidos.'}
+          </p>
         </section>
       ) : (
         <>
@@ -120,7 +138,14 @@ export function Customers() {
                     <strong>{c.name}</strong>
                     <small>{c.city || 'Sem endereço'}</small>
                   </div>
-                  {c.ordersCount >= 2 && <span className="chip chip-soft">recorrente</span>}
+                  <span className="person-card-chips">
+                    {c.account && (
+                      <span className="chip chip-soft" title={`Entra com ${c.account.providers.map((p) => loginLabel[p]).join(', ')}`}>
+                        conta
+                      </span>
+                    )}
+                    {c.ordersCount >= 2 && <span className="chip chip-soft">recorrente</span>}
+                  </span>
                 </div>
                 <dl className="person-card-stats">
                   <div>
@@ -133,7 +158,7 @@ export function Customers() {
                   </div>
                   <div>
                     <dt>Último pedido</dt>
-                    <dd>{c.lastOrderAt ? whenLabel(c.lastOrderAt, now) : '—'}</dd>
+                    <dd>{c.lastOrderAt ? whenLabel(c.lastOrderAt, now) : c.account ? 'nenhum ainda' : '—'}</dd>
                   </div>
                 </dl>
                 <div className="meter" aria-hidden="true">

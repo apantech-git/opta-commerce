@@ -8,6 +8,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { LocalDisk, StorageModule } from '@nestjs/storage';
 import { minutes, seconds, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AccountsService, CustomerAuthController, StorefrontAccountController } from './accounts/accounts.js';
+import { OAuthSocialLogin, SocialLogin } from './accounts/social.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
 import { JwtAuth } from './auth/jwt-auth.provider.js';
@@ -43,8 +45,9 @@ import { createObserveModule } from '@nestjs/observe';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
-/** Rotas de login e cadastro têm limite próprio, por IP + e-mail. */
+/** Rotas de login e cadastro (do lojista e dos clientes das lojas) têm limite próprio, por IP + e-mail. */
 const AUTH_PATHS = new Set(['/v1/auth/login', '/v1/auth/signup']);
+const isAuthPath = (path: string) => AUTH_PATHS.has(path) || /^\/v1\/public\/storefront\/[^/]+\/account\/(login|signup)$/.test(path);
 type Req = { path?: string; ip?: string; body?: { email?: unknown }; headers?: Record<string, unknown> };
 
 /**
@@ -101,7 +104,7 @@ function uploadsRoot(dir: string) {
           ttl: minutes(15),
           limit: 10,
           blockDuration: minutes(15),
-          skipIf: (ctx) => !AUTH_PATHS.has(ctx.switchToHttp().getRequest<Req>().path ?? ''),
+          skipIf: (ctx) => !isAuthPath(ctx.switchToHttp().getRequest<Req>().path ?? ''),
           getTracker: (req: Req) => {
             const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase() : '';
             return `${req.ip}:${email}`;
@@ -142,6 +145,8 @@ function uploadsRoot(dir: string) {
     PaymentsController,
     AsaasWebhookController,
     CheckoutController,
+    StorefrontAccountController,
+    CustomerAuthController,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -163,6 +168,8 @@ function uploadsRoot(dir: string) {
     UploadsService,
     PaymentsService,
     CheckoutService,
+    AccountsService,
+    { provide: SocialLogin, useClass: OAuthSocialLogin },
     { provide: ShippingProvider, useClass: MelhorEnvioShipping },
     // Gateway de pagamento atrás da camada própria (os testes trocam por um falso).
     { provide: PaymentGateway, useClass: AsaasGateway },

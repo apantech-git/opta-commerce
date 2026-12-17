@@ -36,11 +36,27 @@ export const CustomerSchema = new Schema(
     totalSpentCents: { type: Number, default: 0, min: 0 },
     firstOrderAt: Date,
     lastOrderAt: Date,
+
+    // Conta na loja (login do cliente). Sem `accountCreatedAt`, o cliente só comprou sem conta.
+    /** Quando a conta foi criada (cadastro por e-mail ou primeiro login social aceito). */
+    accountCreatedAt: { type: Date, default: undefined },
+    /** Senha do cadastro por e-mail (nunca sai da API). */
+    passwordHash: { type: String, select: false, default: undefined },
+    /** Identificadores do cliente no Google e no Facebook (login social). */
+    googleId: { type: String, default: undefined },
+    facebookId: { type: String, default: undefined },
+    /** Aceite dos termos de uso e da política de privacidade da loja, com a versão aceita. */
+    termsAcceptedAt: { type: Date, default: undefined },
+    termsVersion: { type: String, default: undefined },
+    lastLoginAt: { type: Date, default: undefined },
   },
   { timestamps: true, collection: 'customers' },
 );
 CustomerSchema.index({ storeId: 1, email: 1 }, { unique: true });
 CustomerSchema.index({ storeId: 1, lastOrderAt: -1 });
+CustomerSchema.index({ storeId: 1, googleId: 1 }, { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } });
+CustomerSchema.index({ storeId: 1, facebookId: 1 }, { unique: true, partialFilterExpression: { facebookId: { $type: 'string' } } });
+CustomerSchema.index({ storeId: 1, accountCreatedAt: -1 }, { partialFilterExpression: { accountCreatedAt: { $type: 'date' } } });
 CustomerSchema.plugin(tenantPlugin);
 export type Customer = InferSchemaType<typeof CustomerSchema> & { _id: Types.ObjectId };
 export const CUSTOMER_MODEL = 'Customer';

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { StorefrontData, StoreProduct, StoreShell } from '@/lib/storefront';
 import { CartLink } from './client';
-import { biggestDiscount, catalogHref, Contact, discountPct, Icon, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
+import { biggestDiscount, catalogHref, Contact, discountPct, Icon, LegalLinks, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
 
 /**
  * Impacto: banner na cor forte com uma forma orgânica atrás do produto, título
@@ -26,6 +26,9 @@ export function ImHeader({ shell }: { shell: StoreShell }) {
           <Icon name="search" size={16} />
           <input type="search" name="busca" placeholder="Buscar" aria-label="Buscar produtos" />
         </form>
+        <Link href="/conta" className="im-bag" aria-label="Minha conta">
+          <Icon name="user" />
+        </Link>
         <CartLink slug={store.slug} className="im-bag">
           <Icon name="bag" />
         </CartLink>
@@ -52,6 +55,7 @@ export function ImFooter({ shell }: { shell: StoreShell }) {
         <p data-edit="about">{a.texts.about}</p>
       </div>
       <Contact whatsapp={store.whatsapp} email={store.email} className="im-contact" />
+      <LegalLinks />
     </footer>
   );
 }

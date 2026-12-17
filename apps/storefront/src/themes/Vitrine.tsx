@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { StorefrontData, StoreProduct, StoreShell } from '@/lib/storefront';
 import { CartLink } from './client';
-import { Announcement, catalogHref, Contact, Icon, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
+import { Announcement, catalogHref, Contact, Icon, LegalLinks, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
 
 /**
  * Vitrine: banner em cartão arredondado com o nome da loja enorme e translúcido
@@ -29,6 +29,9 @@ export function VtHeader({ shell, current }: { shell: StoreShell; current?: stri
           <Link href="/produtos#busca" aria-label="Buscar">
             <Icon name="search" />
           </Link>
+          <Link href="/conta" aria-label="Minha conta">
+            <Icon name="user" />
+          </Link>
           <CartLink slug={store.slug} className="vt-bag">
             <Icon name="bag" />
           </CartLink>
@@ -47,6 +50,7 @@ export function VtFooter({ shell }: { shell: StoreShell }) {
         <p data-edit="about">{a.texts.about}</p>
       </div>
       <Contact whatsapp={store.whatsapp} email={store.email} className="vt-contact" />
+      <LegalLinks />
     </footer>
   );
 }

@@ -11,6 +11,7 @@ import {
   formatPhone,
   formatZip,
   getCustomer,
+  loginLabel,
   orderStatusChip,
   orderStatusLabel,
   paymentLabel,
@@ -65,7 +66,11 @@ export function CustomerDetail() {
           </Link>
           <h1>{c.name}</h1>
           <p>
-            {c.firstOrderAt ? `Cliente desde ${dateLabel(c.firstOrderAt)}` : 'Cliente'}
+            {c.firstOrderAt
+              ? `Cliente desde ${dateLabel(c.firstOrderAt)}`
+              : c.account
+                ? `Conta criada em ${dateLabel(c.account.createdAt)}`
+                : 'Cliente'}
             {c.city ? ` · ${c.city}` : ''}
           </p>
         </div>
@@ -191,8 +196,42 @@ export function CustomerDetail() {
             </ul>
           </section>
 
+          <section className="card reveal" style={stagger(7)}>
+            <div className="card-head">
+              <h2>Conta na loja</h2>
+            </div>
+            {c.account ? (
+              <ul className="facts">
+                <li>
+                  <Icon name="lock" size={16} />
+                  <span>Entra com {c.account.providers.map((p) => loginLabel[p]).join(' e ')}</span>
+                </li>
+                <li>
+                  <Icon name="users" size={16} />
+                  <span>Conta criada em {dateLabel(c.account.createdAt)}</span>
+                </li>
+                {c.account.termsAcceptedAt && (
+                  <li>
+                    <Icon name="check" size={16} />
+                    <span>Aceitou os termos e a política de privacidade em {dateLabel(c.account.termsAcceptedAt)}</span>
+                  </li>
+                )}
+                {c.account.lastLoginAt && (
+                  <li>
+                    <Icon name="history" size={16} />
+                    <span>Último acesso {whenLabel(c.account.lastLoginAt, now)}</span>
+                  </li>
+                )}
+              </ul>
+            ) : (
+              <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+                Comprou sem criar conta na loja.
+              </p>
+            )}
+          </section>
+
           {a && (
-            <section className="card reveal" style={stagger(7)}>
+            <section className="card reveal" style={stagger(8)}>
               <div className="card-head">
                 <h2>Endereço</h2>
                 <span className="muted" style={{ fontSize: 13 }}>

@@ -2389,3 +2389,10 @@ li[data-low] .level > i {
   cursor: not-allowed;
   opacity: 0.6;
 }
+
+.person-card-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}

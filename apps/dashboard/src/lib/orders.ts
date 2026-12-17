@@ -153,6 +153,17 @@ export function useOrderSummary(key?: string) {
 
 // ---------- Clientes ----------
 
+/** Conta do cliente na loja virtual (login). */
+export type CustomerAccount = {
+  createdAt: string
+  providers: ('email' | 'google' | 'facebook')[]
+  termsAcceptedAt: string | null
+  termsVersion: string | null
+  lastLoginAt: string | null
+}
+
+export const loginLabel = { email: 'E-mail e senha', google: 'Google', facebook: 'Facebook' } as const
+
 export type CustomerRow = {
   id: string
   name: string
@@ -163,6 +174,8 @@ export type CustomerRow = {
   totalSpentCents: number
   firstOrderAt: string | null
   lastOrderAt: string | null
+  /** Sem conta: comprou sem se cadastrar. */
+  account: CustomerAccount | null
 }
 
 export type Customer = CustomerRow & {
@@ -173,12 +186,15 @@ export type Customer = CustomerRow & {
   orders: OrderRow[]
 }
 
-export type CustomerSort = 'recent' | 'spent' | 'orders' | 'name'
+export type CustomerSort = 'recent' | 'spent' | 'orders' | 'name' | 'signup'
+/** Com conta na loja, sem conta, ou todos. */
+export type CustomerAccountFilter = 'all' | 'yes' | 'no'
 
-export function listCustomers(q: { page: number; search?: string; sort?: CustomerSort; limit?: number }) {
+export function listCustomers(q: { page: number; search?: string; sort?: CustomerSort; account?: CustomerAccountFilter; limit?: number }) {
   const p = new URLSearchParams({ page: String(q.page), limit: String(q.limit ?? 25) })
   if (q.search) p.set('search', q.search)
   if (q.sort) p.set('sort', q.sort)
+  if (q.account && q.account !== 'all') p.set('account', q.account)
   return api<Page<CustomerRow>>(`/customers?${p}`)
 }
 
@@ -186,6 +202,8 @@ export type CustomerSummary = {
   total: number
   returning: number
   newLast30: number
+  /** Clientes com conta na loja. */
+  accounts: number
   totalSpentCents: number
   averageTicketCents: number
 }

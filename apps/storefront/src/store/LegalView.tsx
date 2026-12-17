@@ -1,0 +1,219 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import type { AccountInfo } from '@/lib/account';
+
+/** Data da versão dos textos (a mesma `termsVersion` que a API grava no aceite). */
+const UPDATED = '17 de dezembro de 2026';
+
+type StoreLegal = AccountInfo['store'];
+
+/** "Loja X (Razão Social, CNPJ 00.000.000/0000-00)". */
+function who(s: StoreLegal) {
+  const extra = [s.legalName && s.legalName !== s.name ? s.legalName : '', s.document ? `${s.document.length > 14 ? 'CNPJ' : 'CPF'} ${s.document}` : '']
+    .filter(Boolean)
+    .join(', ');
+  return extra ? `${s.name} (${extra})` : s.name;
+}
+
+function Contact({ s }: { s: StoreLegal }) {
+  const ways: ReactNode[] = [];
+  if (s.email) ways.push(<a key="e" href={`mailto:${s.email}`}>{s.email}</a>);
+  if (s.whatsapp) {
+    ways.push(
+      <a key="w" href={`https://wa.me/55${s.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">
+        WhatsApp {s.whatsapp}
+      </a>,
+    );
+  }
+  if (!ways.length) return <>pelos canais de atendimento informados no site</>;
+  return (
+    <>
+      {ways.map((w, i) => (
+        <span key={i}>
+          {i > 0 && ' ou '}
+          {w}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function Legal({ title, other, children }: { title: string; other: { href: string; label: string }; children: ReactNode }) {
+  return (
+    <article className="sp-legal">
+      <header className="sp-page-head">
+        <h1>{title}</h1>
+        <p>Atualizada em {UPDATED}</p>
+      </header>
+      {children}
+      <p className="sp-legal-other">
+        Veja também: <Link href={other.href}>{other.label}</Link>
+      </p>
+    </article>
+  );
+}
+
+export function TermsView({ store: s }: { store: StoreLegal }) {
+  return (
+    <Legal title="Termos de uso" other={{ href: '/privacidade', label: 'Política de privacidade' }}>
+      <p>
+        Estes termos valem para quem navega, cria uma conta ou compra na loja virtual de {who(s)}, chamada aqui de “loja”. A loja funciona na
+        plataforma Opta Commerce, da apantech, que fornece o site e os sistemas de pedido. Quem vende os produtos e responde pela venda é a
+        loja.
+      </p>
+
+      <h2>1. Sua conta</h2>
+      <p>
+        Para finalizar uma compra, você precisa de uma conta, criada com e-mail e senha ou com sua conta do Google ou do Facebook. Você pode
+        navegar e montar a sacola sem conta.
+      </p>
+      <ul>
+        <li>Informe dados verdadeiros e mantenha-os atualizados, porque eles são usados no pagamento, na nota fiscal e na entrega.</li>
+        <li>A senha é pessoal. Se suspeitar de uso indevido, troque-a ou fale com a loja.</li>
+        <li>A loja pode suspender contas usadas para fraude ou em desacordo com estes termos.</li>
+        <li>Você pode excluir sua conta quando quiser, em Minha conta.</li>
+      </ul>
+
+      <h2>2. Preços, estoque e pedidos</h2>
+      <ul>
+        <li>Os preços estão em reais e podem mudar sem aviso. Vale o preço mostrado na hora de fechar o pedido.</li>
+        <li>O frete é calculado pelo CEP de entrega e aparece antes do pagamento.</li>
+        <li>
+          Ao fechar o pedido, os produtos ficam reservados para você até o fim do prazo de pagamento: 1 hora no Pix e 2 horas no cartão. Sem
+          pagamento nesse prazo, o pedido é cancelado e os produtos voltam ao estoque.
+        </li>
+        <li>O pedido é confirmado quando o pagamento é aprovado. Você acompanha o andamento na página do pedido e em Minha conta.</li>
+      </ul>
+
+      <h2>3. Pagamento</h2>
+      <p>
+        Os pagamentos por Pix e cartão de crédito são processados pelo Asaas, instituição de pagamento autorizada pelo Banco Central. Os dados
+        do cartão são digitados na página segura do Asaas e nunca passam pela loja nem pela plataforma.
+      </p>
+
+      <h2>4. Entrega</h2>
+      <p>
+        A entrega é feita por transportadoras ou pelos Correios. O prazo informado conta a partir do envio. Confira o endereço antes de pagar:
+        uma entrega que não se completa por endereço incorreto pode gerar um novo frete.
+      </p>
+
+      <h2>5. Arrependimento, trocas e defeitos</h2>
+      <ul>
+        <li>
+          Você pode desistir da compra em até 7 dias depois de receber o produto, como garante o artigo 49 do Código de Defesa do Consumidor.
+          O valor pago, incluindo o frete, é devolvido.
+        </li>
+        <li>
+          Produto com defeito pode ser reclamado em até 30 dias (não duráveis) ou 90 dias (duráveis) depois do recebimento, ou depois de o
+          defeito aparecer, se ele estiver oculto.
+        </li>
+        <li>
+          Para desistir, trocar ou reclamar, fale com a loja: <Contact s={s} />.
+        </li>
+      </ul>
+
+      <h2>6. Uso do site</h2>
+      <p>
+        Fotos, textos e marcas do site pertencem à loja ou aos seus fornecedores. Não é permitido copiar o conteúdo para fins comerciais nem
+        tentar acessar áreas ou dados de outras pessoas.
+      </p>
+
+      <h2>7. Mudanças nestes termos</h2>
+      <p>
+        A loja pode atualizar estes termos. A data no topo mostra a versão em vigor. Mudanças importantes são avisadas no site antes de valer.
+      </p>
+
+      <h2>8. Contato e foro</h2>
+      <p>
+        Dúvidas sobre estes termos: <Contact s={s} />. Fica eleito o foro do domicílio do consumidor, como prevê o Código de Defesa do
+        Consumidor.
+      </p>
+    </Legal>
+  );
+}
+
+export function PrivacyView({ store: s }: { store: StoreLegal }) {
+  return (
+    <Legal title="Política de privacidade" other={{ href: '/termos', label: 'Termos de uso' }}>
+      <p>
+        Esta política explica como {who(s)} trata os dados pessoais de quem usa esta loja virtual, de acordo com a Lei Geral de Proteção de
+        Dados (Lei 13.709/2018, a LGPD).
+      </p>
+
+      <h2>1. Quem cuida dos seus dados</h2>
+      <ul>
+        <li>
+          <strong>A loja</strong> é a controladora: decide como e para que seus dados são usados.
+        </li>
+        <li>
+          <strong>Opta Commerce (apantech)</strong> é a operadora: mantém o site, a conta e os pedidos em nome da loja, seguindo as instruções
+          dela.
+        </li>
+      </ul>
+
+      <h2>2. Dados que coletamos</h2>
+      <ul>
+        <li>
+          <strong>Conta:</strong> nome, e-mail e senha (guardada de forma cifrada, ninguém consegue lê-la). Se você entrar com Google ou
+          Facebook, recebemos de lá só o seu nome, o e-mail e um identificador da conta. Nunca recebemos a sua senha desses serviços.
+        </li>
+        <li>
+          <strong>Compras:</strong> CPF, celular, endereço de entrega, produtos comprados, valores e forma de pagamento.
+        </li>
+        <li>
+          <strong>Navegação:</strong> a sacola fica guardada no seu próprio navegador. Usamos um cookie essencial para manter você conectado à
+          sua conta.
+        </li>
+      </ul>
+
+      <h2>3. Para que usamos</h2>
+      <ul>
+        <li>Criar e manter sua conta e mostrar seus pedidos (execução de contrato).</li>
+        <li>Processar o pagamento, emitir nota fiscal e entregar os produtos (execução de contrato e obrigação legal).</li>
+        <li>Responder dúvidas, trocas e reclamações (execução de contrato).</li>
+        <li>Prevenir fraudes e proteger sua conta (legítimo interesse).</li>
+        <li>Enviar novidades e ofertas, só se você autorizar. Você pode cancelar a qualquer momento (consentimento).</li>
+      </ul>
+
+      <h2>4. Com quem compartilhamos</h2>
+      <p>Só com quem precisa dos dados para concluir a sua compra:</p>
+      <ul>
+        <li>
+          <strong>Asaas</strong>, que processa o pagamento: nome, e-mail, CPF, celular e valor.
+        </li>
+        <li>
+          <strong>Melhor Envio, Correios e transportadoras</strong>, que fazem a entrega: nome, endereço e dados do pacote.
+        </li>
+        <li>
+          <strong>Opta Commerce (apantech)</strong>, que mantém o site e os sistemas da loja.
+        </li>
+        <li>Autoridades públicas, quando a lei exigir.</li>
+      </ul>
+      <p>Seus dados não são vendidos nem cedidos para publicidade de terceiros.</p>
+
+      <h2>5. Por quanto tempo guardamos</h2>
+      <ul>
+        <li>Dados da conta: enquanto ela existir. Ao excluir a conta, os dados de login são apagados.</li>
+        <li>Pedidos e notas: pelo prazo exigido pela legislação fiscal e de defesa do consumidor (em geral, 5 anos), mesmo após a exclusão da conta.</li>
+      </ul>
+
+      <h2>6. Seus direitos</h2>
+      <p>
+        Você pode pedir a confirmação de que tratamos seus dados, o acesso a eles, a correção, a portabilidade, a exclusão e a revogação do
+        consentimento. A conta pode ser excluída a qualquer momento em <Link href="/conta">Minha conta</Link>. Para os outros pedidos, fale
+        com a loja: <Contact s={s} />. Você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).
+      </p>
+
+      <h2>7. Segurança</h2>
+      <p>
+        O site usa conexão segura (HTTPS), as senhas são guardadas cifradas e os dados do cartão são digitados direto no ambiente do Asaas,
+        sem passar pela loja. O acesso aos dados é restrito a quem precisa deles para atender você.
+      </p>
+
+      <h2>8. Mudanças nesta política</h2>
+      <p>
+        Esta política pode ser atualizada. A data no topo mostra a versão em vigor. Mudanças importantes são avisadas no site antes de valer.
+      </p>
+    </Legal>
+  );
+}

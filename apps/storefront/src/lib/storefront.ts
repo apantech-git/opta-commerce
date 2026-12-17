@@ -208,11 +208,15 @@ export async function checkoutAvailable(slug: string): Promise<boolean> {
  * Repassa um pedido do navegador para a API pública da loja, devolvendo o
  * status e a resposta como vieram (as mensagens de erro já são para o cliente).
  */
-export async function forwardToApi(slug: string, path: string, init: { method: 'GET' | 'POST'; body?: unknown }) {
+export async function forwardToApi(slug: string, path: string, init: { method: 'GET' | 'POST'; body?: unknown; session?: string; ip?: string }) {
+  const headers: Record<string, string> = {};
+  if (init.body !== undefined) headers['content-type'] = 'application/json';
+  if (init.session) headers['x-customer-session'] = init.session;
+  if (init.ip) headers['x-forwarded-for'] = init.ip;
   try {
     const res = await fetch(`${API_URL}/public/storefront/${s(slug)}/${path}`, {
       method: init.method,
-      headers: init.body === undefined ? undefined : { 'content-type': 'application/json' },
+      headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: 'no-store',
     });

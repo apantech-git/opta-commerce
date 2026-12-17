@@ -75,6 +75,8 @@ describe('checkout da loja', () => {
   let slug: string;
   let product: Awaited<ReturnType<typeof createProduct>>;
   let dourado: string;
+  /** Sessão da cliente na loja (só quem tem conta finaliza a compra). */
+  let session: string;
 
   beforeAll(async () => {
     t = await startTestApp({ ASAAS_WEBHOOK_TOKEN: WEBHOOK_TOKEN, ASAAS_PLATFORM_WALLET_ID: WALLET }, [
@@ -91,6 +93,12 @@ describe('checkout da loja', () => {
       ],
     });
     dourado = product.variants[0]!.id;
+    const acc = await t
+      .http()
+      .post(`/v1/public/storefront/${slug}/account/signup`)
+      .send({ name: 'Maria Souza', email: 'maria@exemplo.com', password: 'senha-da-maria', acceptTerms: true })
+      .expect(201);
+    session = acc.body.token;
   });
   afterAll(async () => {
     await t?.close();
@@ -101,7 +109,7 @@ describe('checkout da loja', () => {
   });
 
   const api = (path: string) => `/v1/public/storefront/${slug}${path}`;
-  const place = (body: object, status = 201) => t.http().post(api('/checkout')).send(body).expect(status);
+  const place = (body: object, status = 201, as = session) => t.http().post(api('/checkout')).set('x-customer-session', as).send(body).expect(status);
   const order = { ...buyer, items: [] as { variantId: string; quantity: number }[], shippingServiceId: '1', payment: { method: 'pix' } };
   const available = async () => {
     const res = await t.http().get(api(`/products/${(await t.http().get(`/v1/products/${product.id}`).set(bearer(owner.token))).body.slug}`)).expect(200);
@@ -142,9 +150,16 @@ describe('checkout da loja', () => {
     expect(Object.keys(bad.body.fields)).toEqual(expect.arrayContaining(['customer.document', 'customer.name']));
   });
 
+  it('exige a conta do cliente para fechar a compra', async () => {
+    const res = await place({ ...order, items: [{ variantId: dourado, quantity: 1 }] }, 401, 'sessao-que-nao-existe-1234567890');
+    expect(res.body.code).toBe('LOGIN_REQUIRED');
+    await t.http().post(api('/checkout')).send({ ...order, items: [{ variantId: dourado, quantity: 1 }] }).expect(401);
+  });
+
   it('fecha o pedido no Pix com frete recalculado, reserva e split da comissão', async () => {
     const before = await available();
-    const res = await place({ ...order, items: [{ variantId: dourado, quantity: 2 }] });
+    // O e-mail do formulário é ignorado: o pedido vai para o e-mail da conta.
+    const res = await place({ ...order, customer: { ...buyer.customer, email: 'outro@exemplo.com' }, items: [{ variantId: dourado, quantity: 2 }] });
     expect(res.body).toMatchObject({ number: expect.any(Number), method: 'pix', token: expect.any(String) });
 
     const charge = gateway.charges.at(-1)!;

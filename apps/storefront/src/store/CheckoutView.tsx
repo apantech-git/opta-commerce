@@ -3,9 +3,11 @@
 import { formatBRL } from '@opta/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { Profile } from '@/lib/account';
 import { type CartItem, replaceCart, useCart } from '@/lib/cart';
 import type { CartLine, PricedCart, ShippingOption } from '@/lib/storefront';
+import { Field } from './Field';
 
 type Priced = Extract<CartLine, { totalCents: number }>;
 type Method = 'pix' | 'card';
@@ -51,6 +53,29 @@ const EMPTY_FORM = {
 };
 type Form = typeof EMPTY_FORM;
 
+/** Formulário já preenchido com a conta (o endereço é o da última compra). */
+function fromAccount(a: Profile | null): Form {
+  if (!a) return EMPTY_FORM;
+  const ad = a.address;
+  return {
+    ...EMPTY_FORM,
+    name: a.name,
+    email: a.email,
+    phone: maskPhone(a.phone),
+    document: maskCpf(a.document),
+    marketingOptIn: a.marketingOptIn,
+    ...(ad && {
+      zip: maskZip(ad.zip),
+      street: ad.street,
+      number: ad.number,
+      complement: ad.complement ?? '',
+      district: ad.district,
+      city: ad.city,
+      state: ad.state,
+    }),
+  };
+}
+
 /** Campo da API (ex.: `customer.document`) para o campo do formulário. */
 const FIELD_OF: Record<string, keyof Form> = {
   'customer.name': 'name',
@@ -73,7 +98,18 @@ const FIELD_OF: Record<string, keyof Form> = {
  * endereço e transportadora) e pagamento. Preço, frete e total vêm sempre da
  * loja; o navegador só manda o que o cliente escolheu.
  */
-export function CheckoutView({ slug, available, contact }: { slug: string; available: boolean; contact: { whatsapp: string | null; email: string | null } }) {
+export function CheckoutView({
+  slug,
+  available,
+  contact,
+  account,
+}: {
+  slug: string;
+  available: boolean;
+  contact: { whatsapp: string | null; email: string | null };
+  /** Cliente logado (com a loja vendendo, só quem tem conta chega aqui). */
+  account: Profile | null;
+}) {
   const router = useRouter();
   const items = useCart(slug);
   const hydrated = useSyncExternalStore(
@@ -85,7 +121,7 @@ export function CheckoutView({ slug, available, contact }: { slug: string; avail
 
   const [priced, setPriced] = useState<PricedCart | null>(null);
   const [cartIssue, setCartIssue] = useState(false);
-  const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [form, setForm] = useState<Form>(() => fromAccount(account));
   const [errors, setErrors] = useState<Partial<Record<keyof Form | 'shipping', string>>>({});
   const [options, setOptions] = useState<ShippingOption[] | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -96,7 +132,8 @@ export function CheckoutView({ slug, available, contact }: { slug: string; avail
   const [formError, setFormError] = useState('');
   const [opening, setOpening] = useState(false);
   const numberRef = useRef<HTMLInputElement>(null);
-  const lastZip = useRef('');
+  // O CEP que veio da conta já tem endereço: não busca de novo no ViaCEP.
+  const lastZip = useRef(digits(account?.address?.zip ?? ''));
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -249,6 +286,11 @@ export function CheckoutView({ slug, available, contact }: { slug: string; avail
         code?: string;
         fields?: Record<string, string>;
       } | null;
+      if (res.status === 401) {
+        // A sessão venceu: entra de novo e volta para cá (a sacola continua).
+        router.replace(withStore('/entrar?volta=/finalizar', slug));
+        return;
+      }
       if (!res.ok || !body?.id || !body.token) {
         const fieldErrors: Partial<Record<keyof Form | 'shipping', string>> = {};
         for (const [k, msg] of Object.entries(body?.fields ?? {})) {
@@ -333,10 +375,8 @@ export function CheckoutView({ slug, available, contact }: { slug: string; avail
               <Field label="Nome completo" error={errors.name} wide>
                 {(p) => <input {...p} autoComplete="name" value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={120} />}
               </Field>
-              <Field label="E-mail" error={errors.email} hint="Para mandarmos o andamento do pedido.">
-                {(p) => (
-                  <input {...p} type="email" autoComplete="email" inputMode="email" value={form.email} onChange={(e) => set('email', e.target.value)} maxLength={120} />
-                )}
+              <Field label="E-mail" error={errors.email} hint="O da sua conta: é para ele que vai o andamento do pedido.">
+                {(p) => <input {...p} type="email" value={form.email} readOnly />}
               </Field>
               <Field label="Celular (WhatsApp)" error={errors.phone}>
                 {(p) => (
@@ -496,41 +536,5 @@ export function CheckoutView({ slug, available, contact }: { slug: string; avail
         </aside>
       </form>
     </>
-  );
-}
-
-type FieldProps = { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string };
-
-function Field({
-  label,
-  error,
-  hint,
-  wide,
-  narrow,
-  children,
-}: {
-  label: string;
-  error?: string;
-  hint?: string;
-  wide?: boolean;
-  narrow?: boolean;
-  children: (props: FieldProps) => ReactNode;
-}) {
-  const id = useId();
-  const note = error || hint ? `${id}-note` : undefined;
-  return (
-    <div className={`sp-field${wide ? ' is-wide' : ''}${narrow ? ' is-narrow' : ''}`}>
-      <label htmlFor={id}>{label}</label>
-      {children({ id, ...(error && { 'aria-invalid': true as const }), ...(note && { 'aria-describedby': note }) })}
-      {error ? (
-        <span id={note} className="sp-field-error">
-          {error}
-        </span>
-      ) : hint ? (
-        <span id={note} className="sp-field-hint">
-          {hint}
-        </span>
-      ) : null}
-    </div>
   );
 }

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { StorefrontData, StoreProduct, StoreShell } from '@/lib/storefront';
 import { CartLink } from './client';
-import { Announcement, catalogHref, Contact, Icon, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
+import { Announcement, catalogHref, Contact, Icon, LegalLinks, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
 
 /**
  * Atelier: tela dividida como um catálogo de coleção. A marca fica parada à
@@ -26,6 +26,7 @@ export function AtHeader({ shell }: { shell: StoreShell }) {
         <Logo name={store.name} url={a.logoUrl} className="at-logo" />
         <div className="at-tools">
           <Link href="/produtos#busca">Buscar</Link>
+          <Link href="/conta">Conta</Link>
           <CartLink slug={store.slug} inline countClassName="at-count">
             Sacola
           </CartLink>
@@ -54,6 +55,7 @@ export function AtFooter({ shell }: { shell: StoreShell }) {
         </div>
         <Contact whatsapp={store.whatsapp} email={store.email} className="at-contact" />
       </div>
+      <LegalLinks className="wrap" />
     </footer>
   );
 }

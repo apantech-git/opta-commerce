@@ -136,3 +136,13 @@ export function catalogHref(q: { categoria?: string | null; busca?: string | nul
 /** Desconto do produto em %, ou 0. */
 export const discountPct = (p: { priceCents: number; compareAtPriceCents: number | null }) =>
   p.compareAtPriceCents ? Math.round((1 - p.priceCents / p.compareAtPriceCents) * 100) : 0;
+
+/** Termos e política de privacidade no rodapé de todos os modelos. */
+export function LegalLinks({ className }: { className?: string }) {
+  return (
+    <nav className={`sp-legal-links${className ? ` ${className}` : ''}`} aria-label="Informações legais">
+      <Link href="/termos">Termos de uso</Link>
+      <Link href="/privacidade">Política de privacidade</Link>
+    </nav>
+  );
+}

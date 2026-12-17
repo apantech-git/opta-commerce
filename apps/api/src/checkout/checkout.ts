@@ -4,6 +4,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpException,
   Injectable,
@@ -18,6 +19,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { z } from 'zod';
+import { AccountsService, SESSION_HEADER } from '../accounts/accounts.js';
 import { PRODUCT_MODEL, type Product, VARIANT_MODEL, type Variant } from '../catalog/catalog.schemas.js';
 import { isValidCpf } from '../common/br.js';
 import { apiError, notFound, unprocessable } from '../common/errors.js';
@@ -61,7 +63,8 @@ export const checkoutSchema = z.object({
       .trim()
       .max(120)
       .refine((v) => v.split(/\s+/).filter(Boolean).length >= 2, 'Informe nome e sobrenome.'),
-    email: z.email('Confira o e-mail.').trim().toLowerCase(),
+    /** Ignorado: o pedido vai sempre para o e-mail da conta do cliente. */
+    email: z.string().max(200).optional(),
     phone: onlyDigits.pipe(z.string().regex(/^\d{10,11}$/, 'Celular com DDD.')),
     document: onlyDigits.pipe(z.string().refine(isValidCpf, 'CPF inválido.')),
     marketingOptIn: z.boolean().default(false),
@@ -112,6 +115,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     private readonly shipping: ShippingProvider,
     private readonly uploads: UploadsService,
     private readonly config: ConfigService<Env, true>,
+    private readonly accounts: AccountsService,
   ) {}
 
   onModuleInit() {
@@ -144,9 +148,12 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
    * navegador), cria o pedido com a reserva e gera a cobrança. Se a cobrança
    * falhar, o pedido é cancelado na hora e a reserva liberada.
    */
-  async place(slug: string, dto: CheckoutDto, now = new Date()) {
+  async place(slug: string, dto: CheckoutDto, session: string | undefined, now = new Date()) {
     const store = await this.store(slug);
     this.assertReady(store);
+    // Só cliente com conta fecha a compra; o pedido fica no cadastro dele, com o e-mail da conta.
+    const account = await this.accounts.requireCustomer(String(store._id), session);
+    const customer = { ...dto.customer, email: account.email };
     const apiKey = this.payments.apiKeyOf(store);
     const storeId = String(store._id);
 
@@ -164,8 +171,8 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     const created = await this.orders.create(
       storeId,
       {
-        customer: dto.customer,
-        address: { ...dto.address, recipient: dto.address.recipient || dto.customer.name },
+        customer,
+        address: { ...dto.address, recipient: dto.address.recipient || customer.name },
         items: dto.items,
         shippingCents: option.priceCents,
         payment: { method, installments: 1 },
@@ -187,7 +194,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     try {
       charge = await this.gateway.createCharge(apiKey, {
         method,
-        customer: { name: dto.customer.name, email: dto.customer.email, document: dto.customer.document, phone: dto.customer.phone },
+        customer: { name: customer.name, email: customer.email, document: customer.document, phone: customer.phone },
         valueCents: created.totalCents,
         dueDate: tomorrowInBrazil(now),
         description: `Pedido #${created.number} - ${store.name}`,
@@ -428,8 +435,12 @@ export class CheckoutController {
   }
 
   @Post('checkout')
-  place(@Param('slug', { schema: slugParam }) slug: string, @Body({ schema: checkoutSchema }) dto: CheckoutDto) {
-    return this.checkout.place(slug, dto);
+  place(
+    @Param('slug', { schema: slugParam }) slug: string,
+    @Body({ schema: checkoutSchema }) dto: CheckoutDto,
+    @Headers(SESSION_HEADER) session?: string,
+  ) {
+    return this.checkout.place(slug, dto, session);
   }
 
   @Get('orders/:id')

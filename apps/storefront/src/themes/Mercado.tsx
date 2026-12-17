@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { StorefrontData, StoreProduct, StoreShell } from '@/lib/storefront';
 import { CartLink, QuickAdd } from './client';
-import { catalogHref, Contact, discountPct, Icon, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
+import { catalogHref, Contact, discountPct, Icon, LegalLinks, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
 
 /**
  * Mercado: feito para lojas com muitos itens. Busca grande no topo, categorias
@@ -33,6 +33,10 @@ export function MkHeader({ shell, current, query }: { shell: StoreShell; current
             <input type="search" name="busca" defaultValue={query} placeholder="O que você está procurando?" aria-label="Buscar produtos" />
             <button type="submit">Buscar</button>
           </form>
+          <Link href="/conta" className="mk-bag mk-account">
+            <Icon name="user" size={22} />
+            <span className="mk-bag-label">Minha conta</span>
+          </Link>
           <CartLink slug={store.slug} className="mk-bag" countClassName="mk-bag-count">
             <Icon name="bag" size={22} />
             <span className="mk-bag-label">Sacola</span>
@@ -80,6 +84,7 @@ export function MkFooter({ shell }: { shell: StoreShell }) {
           </div>
         )}
       </div>
+      <LegalLinks className="wrap" />
     </footer>
   );
 }

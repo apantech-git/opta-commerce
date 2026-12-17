@@ -46,6 +46,16 @@ export const envSchema = z.object({
   MELHOR_ENVIO_TOKEN: z.string().default(''),
   /** E-mail de contato técnico que o Melhor Envio pede no User-Agent. */
   MELHOR_ENVIO_CONTACT: z.string().default(''),
+
+  /**
+   * Login dos clientes nas lojas com Google e Facebook. Sem as chaves, o botão
+   * não aparece (o cadastro por e-mail funciona sempre). Endereço de retorno a
+   * cadastrar no provedor: `<PUBLIC_URL>/v1/public/customer-auth/<google|facebook>/callback`.
+   */
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
+  FACEBOOK_APP_ID: z.string().default(''),
+  FACEBOOK_APP_SECRET: z.string().default(''),
 });
 
 export type Env = z.infer<typeof envSchema>;

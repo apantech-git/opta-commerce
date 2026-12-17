@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { StorefrontData, StoreProduct, StoreShell } from '@/lib/storefront';
 import { CartLink } from './client';
-import { Announcement, catalogHref, Contact, Icon, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
+import { Announcement, catalogHref, Contact, Icon, LegalLinks, Logo, price, ProductImage, productHref, variantsLabel } from './parts';
 
 /**
  * Editorial: foto da coleção em tela cheia com o título centralizado, grade
@@ -26,6 +26,9 @@ export function EdHeader({ shell }: { shell: StoreShell }) {
         <div className="ed-tools">
           <Link href="/produtos#busca" aria-label="Buscar">
             <Icon name="search" />
+          </Link>
+          <Link href="/conta" aria-label="Minha conta">
+            <Icon name="user" />
           </Link>
           <CartLink slug={store.slug} countClassName="ed-count">
             <Icon name="bag" />
@@ -57,6 +60,7 @@ export function EdFooter({ shell }: { shell: StoreShell }) {
           </div>
         )}
         <p className="ed-foot-about" data-edit="about">{a.texts.about}</p>
+        <LegalLinks className="ed-foot-legal" />
       </div>
       <p className="ed-wordmark" aria-hidden="true">
         {store.name}
