@@ -99,3 +99,16 @@ export async function api<T = unknown>(path: string, options: Options = {}): Pro
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }
+
+/** Baixa um arquivo da API (planilha), com a mesma renovação de sessão das outras chamadas. */
+export async function apiFile(path: string): Promise<{ blob: Blob; filename: string }> {
+  let res = await send(path, {})
+  if (res.status === 401) {
+    if (await refreshAccess()) res = await send(path, {})
+    else onSessionLost()
+  }
+  if (!res.ok) throw await toError(res)
+  const disposition = res.headers.get('Content-Disposition') ?? ''
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'relatorio.xlsx'
+  return { blob: await res.blob(), filename }
+}

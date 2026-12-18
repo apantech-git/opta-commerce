@@ -84,6 +84,11 @@ export const StoreSchema = new Schema(
     whatsapp: String,
     address: { type: AddressSchema, default: undefined },
     status: { type: String, enum: ['draft', 'active', 'suspended'], default: 'draft' },
+    /** Última suspensão pela Opta (fica guardada depois da reativação, como histórico). */
+    suspension: {
+      type: new Schema({ at: Date, reason: String, by: String, reactivatedAt: Date }, { _id: false }),
+      default: undefined,
+    },
     /** Último número de pedido usado (o primeiro pedido é o #1001). */
     orderSeq: { type: Number, default: 1000 },
     /** Sem valor até o lojista salvar a aparência pela primeira vez (a loja usa o padrão). */

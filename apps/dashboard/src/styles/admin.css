@@ -1,0 +1,555 @@
+/* Administração da plataforma (equipe da Opta). Mesmos tokens e cartões do
+   painel da loja; aqui só o que é próprio das telas da Opta. */
+
+.admin-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ---------- Gráfico de uma série ---------- */
+.bar[data-edge='start'] .bar-tip {
+  left: 0;
+  transform: translate(0, 4px);
+}
+
+.bar[data-edge='end'] .bar-tip {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+
+.bar[data-edge]:hover .bar-tip {
+  transform: translate(0, 0);
+}
+
+/* Conta do Asaas recusada: contorno mais grosso e um ponto de exclamação. */
+.chip-alert {
+  box-shadow: inset 0 0 0 2px var(--ink);
+  font-weight: 750;
+}
+
+.chip-alert::before {
+  content: '!';
+}
+
+/* ---------- Visão geral ---------- */
+.admin-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 8px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.admin-empty .muted {
+  max-width: 34ch;
+  font-size: 13px;
+}
+
+.admin-alerts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-alerts li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  animation: fade var(--t-slow) var(--ease) both;
+  animation-delay: calc(200ms + var(--i, 0) * 60ms);
+}
+
+.admin-alerts li + li {
+  border-top: 1px solid var(--line);
+}
+
+.admin-alerts strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.admin-alerts p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.admin-alert-store {
+  display: inline-block;
+  margin-bottom: 2px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.admin-alert-store:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* Recusa e suspensão: o ícone escuro destaca o que é mais grave. */
+.notif-icon[data-strong] {
+  background: var(--ink);
+  color: var(--card);
+}
+
+.admin-funnel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.admin-funnel-row strong {
+  font-weight: 700;
+}
+
+.admin-newest {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-newest li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.admin-newest li + li {
+  border-top: 1px solid var(--line);
+}
+
+.admin-newest a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-newest a:hover {
+  text-decoration: underline;
+}
+
+.admin-newest small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.admin-newest-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+/* ---------- Lista de lojas ---------- */
+.admin-setup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.admin-setup .notif-steps {
+  width: 70px;
+  margin: 0;
+  gap: 3px;
+}
+
+.admin-setup .notif-steps i {
+  height: 5px;
+}
+
+.admin-status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.admin-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.admin-cell-end {
+  align-items: flex-end;
+}
+
+/* Celular: cada loja vira um cartão, com o rótulo ao lado de cada dado. */
+@media (max-width: 760px) {
+  .admin-stores,
+  .admin-stores tbody,
+  .admin-stores tr,
+  .admin-stores td {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-stores thead {
+    display: none;
+  }
+
+  .admin-stores tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-stores tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table.admin-stores td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border: 0;
+    text-align: right;
+  }
+
+  .table.admin-stores td.admin-store-cell {
+    display: block;
+    padding-bottom: 8px;
+    text-align: left;
+  }
+
+  .admin-stores td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .admin-stores .cell-person.clip {
+    align-items: flex-end;
+    min-width: 0;
+  }
+
+  .admin-stores .admin-status {
+    align-items: flex-end;
+  }
+
+  .admin-stores .admin-store-cell small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---------- Ficha da loja ---------- */
+.admin-store-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-store-title .chip {
+  font-size: 13px;
+}
+
+.admin-suspended {
+  margin-bottom: 18px;
+}
+
+.admin-suspended p {
+  margin: 4px 0 0;
+}
+
+.admin-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.admin-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.admin-checklist li[data-done] {
+  color: var(--ink);
+}
+
+.admin-checklist small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.admin-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+}
+
+.admin-checklist li[data-done] .admin-check {
+  background: var(--ink);
+  color: var(--card);
+  box-shadow: none;
+}
+
+.admin-kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.admin-kv div {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--card-2);
+}
+
+.admin-kv dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-kv dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.admin-kv dd[data-state='REJECTED'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.admin-fact-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.facts code {
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+.admin-team {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-team li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+.admin-team li + li {
+  border-top: 1px solid var(--line);
+}
+
+.admin-team li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-team small {
+  display: block;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-team-meta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+@media (max-width: 1180px) {
+  .admin-grid-3 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .admin-grid-3 > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-kv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Relatórios ---------- */
+.report-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  align-items: end;
+  gap: 16px 20px;
+  margin-bottom: 18px;
+}
+
+.report-dates {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  gap: 16px;
+}
+
+.report-filters .form-alert {
+  grid-column: 1 / -1;
+}
+
+.report-hero {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.report-hero h2 {
+  margin: 4px 0 6px;
+  font-size: 22px;
+}
+
+.report-hero p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(from var(--accent-ink) r g b / 0.78);
+}
+
+.report-hero p strong {
+  color: var(--accent-ink);
+}
+
+.report-hero .kpi-label {
+  color: rgb(from var(--accent-ink) r g b / 0.72);
+}
+
+.report-hero .btn {
+  flex: none;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.report-card {
+  gap: 10px;
+}
+
+.report-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-card-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.report-card-head .muted {
+  font-size: 13px;
+}
+
+.report-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.report-card .report-columns {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.report-card .btn {
+  align-self: flex-start;
+}
+
+.report-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 80ch;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.report-privacy svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (max-width: 1180px) {
+  .report-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .report-filters,
+  .report-dates,
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

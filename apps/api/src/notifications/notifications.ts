@@ -29,7 +29,40 @@ export type Notice = {
 };
 
 /** Passos para a loja vender pelo site, na ordem em que fazem sentido. */
-type Step = { key: string; done: boolean };
+export type SetupStep = { key: 'profile' | 'address' | 'products' | 'appearance' | 'payments'; label: string; done: boolean };
+
+/** Situação da conta de recebimento no Asaas. */
+export type PaymentsState = 'none' | 'review' | 'rejected' | 'approved';
+
+export function paymentsState(store: Pick<Store, 'payments'>): PaymentsState {
+  const pay = store.payments;
+  if (!pay || pay.state !== 'active') return 'none';
+  const s = pay.status ?? {};
+  if (s.general === 'APPROVED') return 'approved';
+  const items = [s.commercialInfo, s.bankAccountInfo, s.documentation, s.general];
+  return items.includes('REJECTED') ? 'rejected' : 'review';
+}
+
+/** O que falta nos dados da loja (aparecem para os clientes e o Asaas pede). */
+export function profileMissing(store: Pick<Store, 'document' | 'legalName' | 'email' | 'whatsapp'>) {
+  return [
+    !store.document && 'CPF ou CNPJ',
+    !store.legalName && 'razão social ou nome completo',
+    !store.email && 'e-mail',
+    !store.whatsapp && 'WhatsApp',
+  ].filter((v): v is string => !!v);
+}
+
+/** Os cinco passos da configuração (usados no sino do lojista e na administração da Opta). */
+export function setupSteps(store: Store, activeProducts: number): SetupStep[] {
+  return [
+    { key: 'profile', label: 'Dados da loja', done: profileMissing(store).length === 0 },
+    { key: 'address', label: 'Endereço de envio', done: !!store.address?.zip },
+    { key: 'products', label: 'Produtos à venda', done: activeProducts > 0 },
+    { key: 'appearance', label: 'Aparência', done: !!store.appearance },
+    { key: 'payments', label: 'Pagamentos aprovados', done: paymentsState(store) === 'approved' },
+  ];
+}
 
 /** Rótulos dos itens que o Asaas analisa. */
 const ASAAS_ITEMS: Record<string, string> = {
@@ -64,6 +97,20 @@ export class NotificationsService {
 
     const items: Notice[] = [];
 
+    // Loja suspensa pela Opta: o primeiro aviso, para todos da equipe.
+    if (store.status === 'suspended') {
+      items.push({
+        id: `store-suspended:${store.suspension?.at?.getTime() ?? 0}`,
+        kind: 'action',
+        title: 'Loja suspensa pela Opta',
+        body: store.suspension?.reason
+          ? `Motivo: ${store.suspension.reason.replace(/[.!?]?$/, '.')} Enquanto isso, a loja fica fora do ar. Fale com o suporte da Opta.`
+          : 'A loja está fora do ar. Fale com o suporte da Opta para entender e reativar.',
+        href: '/ajuda',
+        cta: 'Falar com o suporte',
+      });
+    }
+
     if (toShip > 0) {
       items.push({
         id: `orders-to-ship:${toShip}`,
@@ -90,31 +137,17 @@ export class NotificationsService {
       });
     }
 
-    const profileMissing = [
-      !store.document && 'CPF ou CNPJ',
-      !store.legalName && 'razão social ou nome completo',
-      !store.email && 'e-mail',
-      !store.whatsapp && 'WhatsApp',
-    ].filter((v): v is string => !!v);
-    const pay = store.payments;
-    const general = pay?.state === 'active' ? (pay.status?.general ?? 'PENDING') : null;
-
-    const steps: Step[] = [
-      { key: 'profile', done: profileMissing.length === 0 },
-      { key: 'address', done: !!store.address?.zip },
-      { key: 'products', done: products > 0 },
-      { key: 'appearance', done: !!store.appearance },
-      { key: 'payments', done: general === 'APPROVED' },
-    ];
+    const missing = profileMissing(store);
+    const steps = setupSteps(store, products);
 
     // Configuração da loja: só o dono mexe nos dados, endereço e pagamentos.
     if (owner) {
-      if (profileMissing.length) {
+      if (missing.length) {
         items.push({
-          id: `setup-profile:${profileMissing.length}`,
+          id: `setup-profile:${missing.length}`,
           kind: 'setup',
           title: 'Complete os dados da loja',
-          body: `Falta ${listPt(profileMissing)}. Eles aparecem para os clientes e são pedidos para ativar os pagamentos.`,
+          body: `Falta ${listPt(missing)}. Eles aparecem para os clientes e são pedidos para ativar os pagamentos.`,
           href: '/configuracoes?aba=loja',
           cta: 'Completar dados',
         });

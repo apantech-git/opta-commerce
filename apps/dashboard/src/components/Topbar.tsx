@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useTheme } from '../lib/theme.ts'
 import { Icon } from './Icon.tsx'
 import { Notifications } from './Notifications.tsx'
 
-export function Topbar({ onMenu }: { onMenu: () => void }) {
+/** Topo das telas. Na administração da plataforma (`platform`), a busca procura lojas e somem as ações da loja. */
+export function Topbar({ onMenu, platform = false }: { onMenu: () => void; platform?: boolean }) {
   const { theme, toggle } = useTheme()
   const searchRef = useRef<HTMLInputElement>(null)
+  const navigate = useNavigate()
 
   // Atalho "/" foca a busca, como em boa parte dos painéis.
   useEffect(() => {
@@ -26,12 +28,29 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <Icon name="menu" />
       </button>
 
-      <label className="search">
-        <Icon name="search" size={17} strokeWidth={2} />
-        <span className="sr-only">Buscar</span>
-        <input ref={searchRef} type="search" placeholder="Buscar pedidos, produtos ou clientes" />
-        <kbd>/</kbd>
-      </label>
+      {platform ? (
+        <form
+          className="search"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const q = searchRef.current?.value.trim() ?? ''
+            navigate(q ? `/admin/lojas?busca=${encodeURIComponent(q)}` : '/admin/lojas', { viewTransition: true })
+          }}
+        >
+          <Icon name="search" size={17} strokeWidth={2} />
+          <label className="sr-only" htmlFor="busca-lojas">Buscar lojas</label>
+          <input id="busca-lojas" ref={searchRef} type="search" placeholder="Buscar loja, dona, e-mail ou CNPJ" />
+          <kbd>/</kbd>
+        </form>
+      ) : (
+        <label className="search">
+          <Icon name="search" size={17} strokeWidth={2} />
+          <span className="sr-only">Buscar</span>
+          <input ref={searchRef} type="search" placeholder="Buscar pedidos, produtos ou clientes" />
+          <kbd>/</kbd>
+        </label>
+      )}
 
       <div className="topbar-actions">
         <button
@@ -44,14 +63,18 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           <Icon name="sun" className="sun" />
           <Icon name="moon" className="moon" />
         </button>
-        <Notifications />
-        <Link viewTransition to="/ajuda" className="icon-btn" aria-label="Ajuda" data-tip="Ajuda">
-          <Icon name="help" />
-        </Link>
-        <Link viewTransition to="/produtos/novo" className="btn btn-primary" aria-label="Novo produto">
-          <Icon name="plus" size={16} strokeWidth={2.2} className="i-plus" />
-          <span className="hide-sm">Novo produto</span>
-        </Link>
+        {!platform && (
+          <>
+            <Notifications />
+            <Link viewTransition to="/ajuda" className="icon-btn" aria-label="Ajuda" data-tip="Ajuda">
+              <Icon name="help" />
+            </Link>
+            <Link viewTransition to="/produtos/novo" className="btn btn-primary" aria-label="Novo produto">
+              <Icon name="plus" size={16} strokeWidth={2.2} className="i-plus" />
+              <span className="hide-sm">Novo produto</span>
+            </Link>
+          </>
+        )}
       </div>
     </header>
   )

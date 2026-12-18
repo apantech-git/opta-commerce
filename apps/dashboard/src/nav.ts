@@ -12,6 +12,13 @@ export type NavItem = {
   soon?: string
 }
 
+/** Administração da plataforma (equipe da Opta). */
+export const adminNav: NavItem[] = [
+  { to: '/admin', label: 'Visão geral', icon: 'home' },
+  { to: '/admin/lojas', label: 'Lojas parceiras', icon: 'store' },
+  { to: '/admin/relatorios', label: 'Relatórios', icon: 'download' },
+]
+
 export const nav: NavItem[] = [
   { to: '/', label: 'Início', icon: 'home' },
   { to: '/pedidos', label: 'Pedidos', icon: 'bag' },

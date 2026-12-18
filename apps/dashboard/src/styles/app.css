@@ -432,6 +432,16 @@ button {
   background: var(--ink);
 }
 
+/* Loja suspensa: a bolinha fica vazada e para de pulsar. */
+.store-card[data-suspended] .live-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.store-card[data-suspended] .live-dot::after {
+  display: none;
+}
+
 .live-dot::after {
   content: '';
   position: absolute;
@@ -1104,6 +1114,11 @@ button {
   flex: var(--b);
   background: var(--accent);
   transition: flex 600ms var(--ease);
+}
+
+/* Uma série só: a barra inteira na cor de destaque, com o topo arredondado. */
+.bars-single .bar .seg-b {
+  border-radius: 5px 5px 0 0;
 }
 
 .bar-tip {

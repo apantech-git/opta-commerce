@@ -12,10 +12,14 @@ import type { ChangePasswordDto, LoginDto, SignupDto } from './auth.dto.js';
 const invalidCredentials = () =>
   apiError(HttpStatus.UNAUTHORIZED, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
 
-/** Claims de sessão que viajam no token: a loja ativa e se é para lembrar o aparelho. */
+/**
+ * Claims de sessão que viajam no token: a loja ativa e se é para lembrar o
+ * aparelho. `platform`: sessão da administração da Opta (sem loja).
+ */
 export interface SessionClaims {
   store: string;
   remember: boolean;
+  platform?: boolean;
 }
 
 @Injectable()
@@ -35,6 +39,10 @@ export class AuthService {
     if (!ok || !found) throw invalidCredentials();
 
     const userId = String(found._id);
+    // Equipe da Opta entra na administração da plataforma, não numa loja.
+    if (found.platformRole === 'admin') {
+      return this.session(userId, { store: '', remember: dto.remember, platform: true });
+    }
     const stores = await this.stores.storesOfUser(userId);
     const store = (dto.storeId && stores.find((s) => s.id === dto.storeId)) || stores[0];
     if (!store) {
@@ -74,7 +82,8 @@ export class AuthService {
   /** Emite o par de tokens e monta a resposta de login. */
   private async session(userId: string, claims: SessionClaims) {
     const pair = await this.tokens.issue(userId, { method: 'password', claims: { ...claims } });
-    return { pair, remember: claims.remember, body: await this.me(userId, claims.store, pair) };
+    const body = claims.platform ? await this.platformMe(userId, pair) : await this.me(userId, claims.store, pair);
+    return { pair, remember: claims.remember, body };
   }
 
   async me(userId: string, storeId: string, pair?: { accessToken: string; expiresIn: number }) {
@@ -93,6 +102,21 @@ export class AuthService {
     };
   }
 
+  /** Sessão da plataforma: só a pessoa, sem loja. */
+  async platformMe(userId: string, pair?: { accessToken: string; expiresIn: number }) {
+    const user = await this.users.findById(userId).lean();
+    return {
+      ...(pair && { accessToken: pair.accessToken, expiresIn: pair.expiresIn }),
+      user: { id: userId, name: user?.name ?? '', email: user?.email ?? '' },
+      platform: true as const,
+    };
+  }
+
+  /** O `/auth/me` de quem está logado, na loja ou na plataforma. */
+  meOf(user: AuthUser) {
+    return user.platform ? this.platformMe(user.id) : this.me(user.id, user.storeId);
+  }
+
   refresh(refreshToken: string) {
     return this.tokens.refresh(refreshToken);
   }
@@ -104,7 +128,7 @@ export class AuthService {
         if (userId !== user.id) throw invalidCredentials();
         const role = await this.stores.roleIn(storeId, userId);
         if (!role) throw apiError(HttpStatus.FORBIDDEN, 'NOT_A_MEMBER', 'Você não tem acesso a essa loja.');
-        return { ...current, store: storeId };
+        return { ...current, store: storeId, platform: false };
       },
     });
   }
@@ -127,6 +151,6 @@ export class AuthService {
     }
     await this.users.updateOne({ _id: user.id }, { $set: { passwordHash: await this.hasher.hash(dto.newPassword) } });
     await this.tokens.revokeAll(user.id);
-    return this.tokens.issue(user.id, { method: 'password', claims: { store: user.storeId, remember } });
+    return this.tokens.issue(user.id, { method: 'password', claims: { store: user.storeId, remember, platform: user.platform } });
   }
 }

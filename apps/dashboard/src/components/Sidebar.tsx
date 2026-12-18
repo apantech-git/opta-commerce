@@ -1,22 +1,37 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { initials, logout, roleShort, storeUrl, useSession } from '../lib/auth.ts'
+import { initials, isPlatform, logout, roleShort, storeUrl, useAnySession } from '../lib/auth.ts'
 import { stagger } from '../lib/motion.ts'
 import { useOrderSummary } from '../lib/orders.ts'
-import { nav } from '../nav.ts'
+import { adminNav, nav } from '../nav.ts'
 import { Icon } from './Icon.tsx'
 
 /** Bordas da pílula medidas a partir do topo e da base do menu; `dir` diz para onde ela foi. */
 type Pill = { top: number; bottom: number; dir: 'up' | 'down' }
 
+/** Pedidos pagos esperando separação ou envio; recarrega a cada troca de página. Só na loja. */
+function ToShipBadge() {
+  const { pathname } = useLocation()
+  const orders = useOrderSummary(pathname)
+  if (!orders?.toShip) return null
+  return (
+    <span className="nav-badge" aria-label={`${orders.toShip} para enviar`}>
+      {orders.toShip}
+    </span>
+  )
+}
+
+/** Menu lateral: o da loja ou, para a equipe da Opta, o da administração da plataforma. */
 export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const navRef = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const session = useSession()
-  // Pedidos pagos esperando separação ou envio; recarrega a cada troca de página.
-  const orders = useOrderSummary(pathname)
+  const any = useAnySession()
+  const platform = isPlatform(any)
+  const session = platform ? null : any
   const host = session ? new URL(storeUrl(session.store.slug)).host : ''
+  const items = platform ? adminNav : nav.filter((item) => !item.owner || session?.role === 'owner')
+  const home = platform ? '/admin' : '/'
 
   async function onLogout() {
     await logout().catch(() => {})
@@ -45,7 +60,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
 
   return (
     <aside className="sidebar" aria-label="Navegação">
-      <Link viewTransition to="/" className="brand" onClick={onNavigate}>
+      <Link viewTransition to={home} className="brand" onClick={onNavigate}>
         <span className="brand-mark">
           <Icon name="logo" size={18} strokeWidth={2.4} />
         </span>
@@ -55,7 +70,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         </span>
       </Link>
 
-      <span className="nav-label">Loja</span>
+      <span className="nav-label">{platform ? 'Opta' : 'Loja'}</span>
       <nav className="nav" ref={navRef} aria-label="Menu principal">
         {pill && (
           <span
@@ -65,13 +80,11 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
             style={{ top: pill.top, bottom: pill.bottom }}
           />
         )}
-        {nav.filter((item) => !item.owner || session?.role === 'owner').map((item, i) => {
-          const badge = item.to === '/pedidos' ? (orders?.toShip ? String(orders.toShip) : undefined) : item.badge
-          return (
+        {items.map((item, i) => (
           <NavLink
             key={item.to}
             to={item.to}
-            end={item.to === '/'}
+            end={item.to === home}
             className="nav-link reveal"
             style={stagger(i + 1)}
             viewTransition
@@ -79,22 +92,18 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           >
             <Icon name={item.icon} />
             <span className="label">{item.label}</span>
-            {badge && (
-              <span className="nav-badge" aria-label={`${badge} para enviar`}>
-                {badge}
-              </span>
-            )}
+            {item.to === '/pedidos' && <ToShipBadge />}
             {item.tag && <span className="nav-tag">{item.tag}</span>}
           </NavLink>
-          )
-        })}
+        ))}
       </nav>
 
       <div className="sidebar-foot">
-        <div className="store-card">
+        {session && (
+        <div className="store-card" data-suspended={session.store.status === 'suspended' || undefined}>
           <span className="status">
             <span className="live-dot" aria-hidden="true" />
-            Sua loja está no ar
+            {session.store.status === 'suspended' ? 'Loja suspensa pela Opta' : 'Sua loja está no ar'}
           </span>
           <strong>{host}</strong>
           <a
@@ -107,13 +116,12 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
             Abrir loja <Icon name="arrow" size={14} strokeWidth={2} />
           </a>
         </div>
+        )}
         <div className="user-chip">
-          <span className="avatar">{initials(session?.user.name ?? '')}</span>
-          <Link viewTransition to="/conta" className="user-chip-link" onClick={onNavigate} title="Minha conta">
-            <strong>{session?.user.name}</strong>
-            <span>
-              {session?.store.name} · {session ? roleShort[session.role] : ''}
-            </span>
+          <span className="avatar">{initials(any?.user.name ?? '')}</span>
+          <Link viewTransition to={platform ? '/admin/conta' : '/conta'} className="user-chip-link" onClick={onNavigate} title="Minha conta">
+            <strong>{any?.user.name}</strong>
+            <span>{session ? `${session.store.name} · ${roleShort[session.role]}` : 'Opta · Admin'}</span>
           </Link>
           <button type="button" className="logout-btn" aria-label="Sair" title="Sair" onClick={onLogout}>
             <Icon name="logout" size={17} />

@@ -13,15 +13,23 @@ export type Session = {
   stores: { id: string; name: string; slug: string; status: string; role: Role }[]
 }
 
-type LoginResponse = Session & { accessToken: string; expiresIn: number }
+/** Sessão da administração da plataforma (equipe da Opta): sem loja. */
+export type PlatformSession = { user: Session['user']; platform: true }
+
+/** Qualquer sessão: da loja ou da plataforma. */
+export type AnySession = Session | PlatformSession
+
+export const isPlatform = (s: AnySession | null): s is PlatformSession => !!s && 'platform' in s && s.platform === true
+
+type LoginResponse = AnySession & { accessToken: string; expiresIn: number }
 
 export class LoginError extends Error {}
 
-let session: Session | null = null
-let restored: Promise<Session | null> | null = null
+let session: AnySession | null = null
+let restored: Promise<AnySession | null> | null = null
 const listeners = new Set<() => void>()
 
-function setSession(next: Session | null) {
+function setSession(next: AnySession | null) {
   session = next
   for (const fn of listeners) fn()
 }
@@ -32,26 +40,38 @@ handleSessionLost(() => {
   if (!location.pathname.startsWith('/entrar')) location.assign('/entrar')
 })
 
-export function useSession() {
-  return useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn)
-      return () => listeners.delete(fn)
-    },
-    () => session,
-  )
+const subscribe = (fn: () => void) => {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
+/** Sessão da loja (as telas da loja). Na administração da plataforma, `null`. */
+export function useSession(): Session | null {
+  return useSyncExternalStore(subscribe, () => (isPlatform(session) ? null : session))
+}
+
+/** Sessão da administração da plataforma; numa loja, `null`. */
+export function usePlatformSession(): PlatformSession | null {
+  return useSyncExternalStore(subscribe, () => (isPlatform(session) ? session : null))
+}
+
+/** Quem está logado, onde quer que esteja (Minha conta serve aos dois). */
+export function useAnySession(): AnySession | null {
+  return useSyncExternalStore(subscribe, () => session)
 }
 
 /**
  * Sessão atual. Na primeira chamada tenta reabrir pelo cookie de renovação
  * (página recarregada, nova aba); depois só devolve o que está em memória.
  */
-export function ensureSession(): Promise<Session | null> {
+export function ensureSession(): Promise<AnySession | null> {
   if (session) return Promise.resolve(session)
   restored ??= (async () => {
     if (!(await refreshAccess())) return null
     try {
-      setSession(await api<Session>('/auth/me', { retry: false }))
+      setSession(await api<AnySession>('/auth/me', { retry: false }))
     } catch {
       setAccessToken(null)
     }
@@ -62,7 +82,7 @@ export function ensureSession(): Promise<Session | null> {
   return restored
 }
 
-export async function login(email: string, password: string, remember: boolean): Promise<void> {
+export async function login(email: string, password: string, remember: boolean): Promise<AnySession> {
   try {
     const { accessToken, expiresIn: _expiresIn, ...me } = await api<LoginResponse>('/auth/login', {
       method: 'POST',
@@ -70,6 +90,7 @@ export async function login(email: string, password: string, remember: boolean):
     })
     setAccessToken(accessToken)
     setSession(me)
+    return me
   } catch (err) {
     // Credencial errada, limite de tentativas e campos inválidos viram mensagem no formulário.
     if (err instanceof ApiError && [401, 403, 422, 429].includes(err.status)) {
@@ -102,7 +123,7 @@ export const storeUrl = (slug: string) =>
 
 /** Recarrega a sessão (depois de mudar algo da loja que ela guarda, como o endereço). */
 export async function reloadSession() {
-  setSession(await api<Session>('/auth/me'))
+  setSession(await api<AnySession>('/auth/me'))
 }
 
 export const initials = (name: string) =>
@@ -117,7 +138,7 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? ''
 
 /** Troca o nome exibido; a resposta já traz a sessão atualizada. */
 export async function updateName(name: string) {
-  setSession(await api<Session>('/me', { method: 'PATCH', body: { name } }))
+  setSession(await api<AnySession>('/me', { method: 'PATCH', body: { name } }))
 }
 
 /**

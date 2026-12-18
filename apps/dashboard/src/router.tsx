@@ -1,6 +1,11 @@
 import { createBrowserRouter, type LoaderFunctionArgs, redirect } from 'react-router'
 import { AppLayout } from './components/AppLayout.tsx'
-import { ensureSession } from './lib/auth.ts'
+import { ensureSession, isPlatform } from './lib/auth.ts'
+import { AdminLayout } from './components/AdminLayout.tsx'
+import { AdminHome } from './pages/admin/AdminHome.tsx'
+import { AdminReports } from './pages/admin/AdminReports.tsx'
+import { AdminStore } from './pages/admin/AdminStore.tsx'
+import { AdminStores } from './pages/admin/AdminStores.tsx'
 import { nav } from './nav.ts'
 import { Home } from './pages/Home.tsx'
 import { Account } from './pages/Account.tsx'
@@ -20,17 +25,29 @@ import { Settings } from './pages/Settings.tsx'
 import { Help } from './pages/Help.tsx'
 import { Soon } from './pages/Soon.tsx'
 
-/** Área logada: sem sessão, vai para o login e volta para cá depois. */
+/** Área logada da loja: sem sessão, vai para o login e volta para cá depois. A equipe da Opta vai para a administração. */
 async function requireSession({ request }: LoaderFunctionArgs) {
-  if (await ensureSession()) return null
+  const session = await ensureSession()
+  if (isPlatform(session)) return redirect('/admin')
+  if (session) return null
   const { pathname, search } = new URL(request.url)
   const back = pathname === '/' ? '' : `?volta=${encodeURIComponent(pathname + search)}`
   return redirect(`/entrar${back}`)
 }
 
+/** Administração da plataforma: só a equipe da Opta. Quem é de uma loja volta para ela. */
+async function requirePlatform({ request }: LoaderFunctionArgs) {
+  const session = await ensureSession()
+  if (isPlatform(session)) return null
+  if (session) return redirect('/')
+  const { pathname, search } = new URL(request.url)
+  return redirect(`/entrar?volta=${encodeURIComponent(pathname + search)}`)
+}
+
 /** Quem já está logado não precisa ver o login de novo. */
 async function guestOnly() {
-  return (await ensureSession()) ? redirect('/') : null
+  const session = await ensureSession()
+  return session ? redirect(isPlatform(session) ? '/admin' : '/') : null
 }
 
 /** Enquanto a sessão é reaberta pelo cookie (instantes), a tela fica só no fundo do tema. */
@@ -38,6 +55,19 @@ const booting = <div aria-busy="true" />
 
 export const router = createBrowserRouter([
   { path: '/entrar', element: <Login />, loader: guestOnly, hydrateFallbackElement: booting },
+  {
+    path: '/admin',
+    element: <AdminLayout />,
+    loader: requirePlatform,
+    hydrateFallbackElement: booting,
+    children: [
+      { index: true, element: <AdminHome /> },
+      { path: 'lojas', element: <AdminStores /> },
+      { path: 'lojas/:id', element: <AdminStore /> },
+      { path: 'relatorios', element: <AdminReports /> },
+      { path: 'conta', element: <Account /> },
+    ],
+  },
   {
     path: '/',
     element: <AppLayout />,

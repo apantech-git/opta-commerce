@@ -25,6 +25,7 @@ Protótipo visual do Dashboard (preto e branco, cores ainda a definir): https://
 - **Loja piloto:** Illuminare (@meu.lume), vendendo de verdade no fim do mês.
 - **Time e prazo:** 1 desenvolvedor, 4 semanas até produção.
 - **Conta do cliente na loja:** obrigatória para finalizar a compra (a sacola fica no navegador). Cadastro por e-mail com aceite dos termos e da política de privacidade, ou login com Google/Facebook pela API (`/v1/public/customer-auth`, um endereço de retorno para todas as lojas). A conta mora no cadastro de clientes da loja (`customers`), visível no Dashboard; cada loja tem as suas contas.
+- **Administração da plataforma (equipe da Opta):** usuário com `platformRole: admin`, criado só pelo comando `create-admin` (nunca pela API). Entra numa sessão sem loja (`/admin` no Dashboard, `/v1/admin/*` na API) com todas as lojas: vendas, comissão, configuração, pagamentos e o que pede atenção. Só lê e suspende/reativa lojas; não mexe nos dados de uma loja. As rotas de loja recusam a sessão da plataforma.
 - **Fora do MVP:** cupons, métricas de redes sociais (o Pixel da Meta entra), segundo tema, NF-e de venda, boleto, marketplaces.
 - **Em aberto:** validar com o contador o código de serviço, ISS e a NFS-e mensal da comissão (não bloqueia o desenvolvimento).
 

@@ -24,6 +24,13 @@ export class JwtAuth extends JwtBearerProvider<AuthUser> {
 
   async validate(claims: JwtClaims): Promise<AuthUser | null> {
     const { sub, store } = claims;
+    // Sessão da plataforma: vale só enquanto o usuário continua admin no banco.
+    if (claims.platform === true) {
+      if (typeof sub !== 'string' || !isValidObjectId(sub)) return null;
+      const admin = await this.users.findById(sub).lean();
+      if (admin?.platformRole !== 'admin') return null;
+      return { id: sub, email: admin.email, name: admin.name, storeId: '', role: null, platform: true };
+    }
     if (typeof sub !== 'string' || typeof store !== 'string') return null;
     if (!isValidObjectId(sub) || !isValidObjectId(store)) return null;
 
@@ -39,6 +46,7 @@ export class JwtAuth extends JwtBearerProvider<AuthUser> {
       name: user.name,
       storeId: store,
       role: membership.role,
+      platform: false,
     };
   }
 }

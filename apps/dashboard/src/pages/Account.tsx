@@ -1,13 +1,13 @@
 import { type FormEvent, useId, useState } from 'react'
 import { Icon } from '../components/Icon.tsx'
 import { ApiError } from '../lib/api.ts'
-import { changePassword, roleLabel, updateName, useSession } from '../lib/auth.ts'
+import { changePassword, isPlatform, roleLabel, updateName, useAnySession } from '../lib/auth.ts'
 import { stagger } from '../lib/motion.ts'
 import { toast } from '../lib/toast.ts'
 
 /** Minha conta: nome e troca de senha. */
 export function Account() {
-  const session = useSession()
+  const session = useAnySession()
   if (!session) return null
 
   return (
@@ -15,9 +15,7 @@ export function Account() {
       <div className="page-head reveal" style={stagger(0)}>
         <div>
           <h1>Minha conta</h1>
-          <p>
-            {session.store.name} · {roleLabel[session.role]}
-          </p>
+          <p>{isPlatform(session) ? 'Opta · administração da plataforma' : `${session.store.name} · ${roleLabel[session.role]}`}</p>
         </div>
       </div>
       <div className="account-grid">

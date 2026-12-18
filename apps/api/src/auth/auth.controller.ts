@@ -116,7 +116,7 @@ export class AuthController {
   @Get('auth/me')
   @Can.Anyone()
   me(@CurrentUser() user: AuthUser) {
-    return this.auth.me(user.id, user.storeId);
+    return this.auth.meOf(user);
   }
 
   @Post('auth/switch-store')
@@ -147,7 +147,7 @@ export class AuthController {
   @Can.Anyone()
   async updateMe(@CurrentUser() user: AuthUser, @Body({ schema: updateMeSchema }) dto: z.infer<typeof updateMeSchema>) {
     await this.auth.updateName(user.id, dto.name);
-    return this.auth.me(user.id, user.storeId);
+    return this.auth.meOf(user);
   }
 
   /** Troca a senha, encerra as outras sessões e devolve um token novo para esta. */

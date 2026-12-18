@@ -18,7 +18,8 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "dev": "nest start --watch --env-file .env",
     "typecheck": "tsc --noEmit",
-    "seed:demo": "node --env-file .env dist/cli/seed-demo.js"
+    "seed:demo": "node --env-file .env dist/cli/seed-demo.js",
+    "create:admin": "node --env-file .env dist/cli/create-admin.js"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",

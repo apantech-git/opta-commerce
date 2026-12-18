@@ -24,7 +24,10 @@ import { FinanceController, FinanceService } from './finance/finance.js';
 import { CustomersController, CustomersService } from './orders/customers.js';
 import { OrdersController } from './orders/orders.controller.js';
 import { OrdersService } from './orders/orders.service.js';
+import { PlatformPolicy } from './common/platform.policy.js';
 import { StorePolicy } from './common/store.policy.js';
+import { AdminController, AdminService } from './admin/admin.js';
+import { ReportsController, ReportsService } from './admin/reports.js';
 import { type Env, validateEnv } from './config/env.js';
 import { ModelsModule } from './database/models.module.js';
 import { AsaasGateway } from './payments/asaas.gateway.js';
@@ -95,7 +98,7 @@ function uploadsRoot(dir: string) {
       }),
     }),
     // Depois da autenticação: nega por padrão; cada rota declara @Can, @Can.Anyone ou @Public.
-    AuthorizationModule.forRoot({ policies: [StorePolicy] }),
+    AuthorizationModule.forRoot({ policies: [StorePolicy, PlatformPolicy] }),
 
     ThrottlerModule.forRoot({
       throttlers: [
@@ -149,6 +152,8 @@ function uploadsRoot(dir: string) {
     StorefrontAccountController,
     CustomerAuthController,
     NotificationsController,
+    AdminController,
+    ReportsController,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -172,6 +177,8 @@ function uploadsRoot(dir: string) {
     CheckoutService,
     AccountsService,
     NotificationsService,
+    AdminService,
+    ReportsService,
     { provide: SocialLogin, useClass: OAuthSocialLogin },
     { provide: ShippingProvider, useClass: MelhorEnvioShipping },
     // Gateway de pagamento atrás da camada própria (os testes trocam por um falso).
