@@ -4,6 +4,7 @@ import { ensureSession, isPlatform } from './lib/auth.ts'
 import { AdminLayout } from './components/AdminLayout.tsx'
 import { AdminHome } from './pages/admin/AdminHome.tsx'
 import { AdminReports } from './pages/admin/AdminReports.tsx'
+import { Messages } from './pages/Messages.tsx'
 import { AdminStore } from './pages/admin/AdminStore.tsx'
 import { AdminStores } from './pages/admin/AdminStores.tsx'
 import { nav } from './nav.ts'
@@ -65,6 +66,8 @@ export const router = createBrowserRouter([
       { path: 'lojas', element: <AdminStores /> },
       { path: 'lojas/:id', element: <AdminStore /> },
       { path: 'relatorios', element: <AdminReports /> },
+      { path: 'mensagens', element: <Messages admin /> },
+      { path: 'mensagens/:id', element: <Messages admin /> },
       { path: 'conta', element: <Account /> },
     ],
   },
@@ -83,6 +86,8 @@ export const router = createBrowserRouter([
       { path: 'pedidos/:id', element: <OrderDetail /> },
       { path: 'clientes', element: <Customers /> },
       { path: 'clientes/:id', element: <CustomerDetail /> },
+      { path: 'mensagens', element: <Messages /> },
+      { path: 'mensagens/:id', element: <Messages /> },
       { path: 'cupons', element: <Coupons /> },
       { path: 'cupons/parceiros/:id', element: <PartnerDetail /> },
       { path: 'financeiro', element: <Finance /> },

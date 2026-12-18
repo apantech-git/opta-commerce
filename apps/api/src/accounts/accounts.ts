@@ -234,7 +234,8 @@ export class AccountsService {
     return customer;
   }
 
-  private async session(slug: string, token: string | undefined) {
+  /** A loja e o cliente logado, ou 401 (também usado pelas conversas do site). */
+  async session(slug: string, token: string | undefined) {
     const store = await this.store(slug);
     const storeId = String(store._id);
     const customer = await this.customerOf(storeId, token);

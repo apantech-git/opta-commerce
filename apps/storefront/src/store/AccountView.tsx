@@ -23,7 +23,7 @@ const maskPhone = (d: string) =>
   d.length === 11 ? d.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3') : d.length === 10 ? d.replace(/^(\d{2})(\d{4})(\d{4})$/, '($1) $2-$3') : d;
 
 /** Minha conta: dados guardados, pedidos feitos com a conta, sair e excluir (LGPD). */
-export function AccountView({ slug, account, orders }: { slug: string; account: Profile; orders: AccountOrder[] }) {
+export function AccountView({ slug, account, orders, chats }: { slug: string; account: Profile; orders: AccountOrder[]; chats: { total: number; unread: number } }) {
   const [busy, setBusy] = useState<'' | 'out' | 'delete'>('');
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -92,6 +92,18 @@ export function AccountView({ slug, account, orders }: { slug: string; account: 
         </section>
 
         <aside className="sp-account-block sp-account-data" aria-labelledby="acc-data">
+          <Link href={withStore('/mensagens', slug)} className="sp-account-chat" data-unread={chats.unread > 0 || undefined}>
+            <strong>Fale com a loja</strong>
+            <span>
+              {chats.unread > 0
+                ? chats.unread === 1
+                  ? 'A loja respondeu uma conversa'
+                  : `A loja respondeu ${chats.unread} conversas`
+                : chats.total > 0
+                  ? `${chats.total} ${chats.total === 1 ? 'conversa' : 'conversas'}`
+                  : 'Dúvidas, ajuda ou sugestões'}
+            </span>
+          </Link>
           <h2 id="acc-data">Seus dados</h2>
           <dl>
             <div>

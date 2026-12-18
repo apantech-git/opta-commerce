@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { initials, isPlatform, logout, roleShort, storeUrl, useAnySession } from '../lib/auth.ts'
+import { useChatUnread } from '../lib/chat.ts'
 import { stagger } from '../lib/motion.ts'
 import { useOrderSummary } from '../lib/orders.ts'
 import { adminNav, nav } from '../nav.ts'
@@ -17,6 +18,18 @@ function ToShipBadge() {
   return (
     <span className="nav-badge" aria-label={`${orders.toShip} para enviar`}>
       {orders.toShip}
+    </span>
+  )
+}
+
+/** Conversas com mensagem não vista (loja: clientes e Opta; Opta: lojas). */
+function ChatBadge({ admin }: { admin: boolean }) {
+  const { pathname } = useLocation()
+  const unread = useChatUnread(admin, pathname)
+  if (!unread?.total) return null
+  return (
+    <span className="nav-badge" aria-label={`${unread.total} ${unread.total === 1 ? 'conversa' : 'conversas'} com mensagem nova`}>
+      {unread.total}
     </span>
   )
 }
@@ -93,6 +106,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
             <Icon name={item.icon} />
             <span className="label">{item.label}</span>
             {item.to === '/pedidos' && <ToShipBadge />}
+            {(item.to === '/mensagens' || item.to === '/admin/mensagens') && <ChatBadge admin={platform} />}
             {item.tag && <span className="nav-tag">{item.tag}</span>}
           </NavLink>
         ))}

@@ -130,3 +130,42 @@ export function withLoja(path: string, loja: string | null | undefined) {
  * que o servidor da loja enxerga não é a pública.
  */
 export const seeOther = (path: string) => new Response(null, { status: 303, headers: { location: path } });
+
+// ---------- Mensagens com a loja ----------
+
+export type ChatTopic = 'duvida' | 'sugestao' | 'ajuda' | 'pedido';
+
+export type StoreConversation = {
+  id: string;
+  topic: ChatTopic;
+  topicLabel: string;
+  subject: string;
+  status: 'open' | 'closed';
+  orderNumber: number | null;
+  lastMessageAt: string;
+  lastMessageFrom: 'customer' | 'store' | 'opta';
+  lastMessagePreview: string;
+  messagesCount: number;
+  unread: number;
+  createdAt: string;
+};
+
+export type StoreMessage = { id: string; from: 'customer' | 'store' | 'opta'; authorName: string; text: string; createdAt: string; mine: boolean };
+export type StoreThread = { conversation: StoreConversation; messages: StoreMessage[] };
+
+/** Identificador de conversa (ObjectId): o resto nem chega à API. */
+export const isConversationId = (id: string) => /^[a-f\d]{24}$/i.test(id);
+
+export async function loadConversations(slug: string): Promise<StoreConversation[]> {
+  const session = await sessionToken();
+  if (!session) return [];
+  const res = await accountApi(slug, 'conversations', { session });
+  return res.status === 200 ? (res.body as { items: StoreConversation[] }).items : [];
+}
+
+export async function loadConversation(slug: string, id: string): Promise<StoreThread | null> {
+  const session = await sessionToken();
+  if (!session || !isConversationId(id)) return null;
+  const res = await accountApi(slug, `conversations/${id}`, { session });
+  return res.status === 200 ? (res.body as StoreThread) : null;
+}

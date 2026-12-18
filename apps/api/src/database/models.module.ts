@@ -13,6 +13,7 @@ import {
   VariantSchema,
 } from '../catalog/catalog.schemas.js';
 import { CUSTOMER_SESSION_MODEL, CUSTOMER_TICKET_MODEL, CustomerSessionSchema, CustomerTicketSchema } from '../accounts/account.schemas.js';
+import { CHAT_MESSAGE_MODEL, CONVERSATION_MODEL, ChatMessageSchema, ConversationSchema } from '../chat/chat.schemas.js';
 import { COUPON_MODEL, CouponSchema } from '../coupons/coupon.schema.js';
 import { PARTNER_MODEL, PARTNER_PAYOUT_MODEL, PartnerPayoutSchema, PartnerSchema } from '../coupons/partner.schema.js';
 import { CUSTOMER_MODEL, CustomerSchema, ORDER_MODEL, OrderSchema } from '../orders/orders.schemas.js';
@@ -36,6 +37,8 @@ const models = MongooseModule.forFeature([
   { name: COUPON_MODEL, schema: CouponSchema },
   { name: PARTNER_MODEL, schema: PartnerSchema },
   { name: PARTNER_PAYOUT_MODEL, schema: PartnerPayoutSchema },
+  { name: CONVERSATION_MODEL, schema: ConversationSchema },
+  { name: CHAT_MESSAGE_MODEL, schema: ChatMessageSchema },
 ]);
 
 /** Todos os modelos do Mongoose, disponíveis para qualquer módulo. */

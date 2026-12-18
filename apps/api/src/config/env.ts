@@ -56,6 +56,23 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().default(''),
   FACEBOOK_APP_ID: z.string().default(''),
   FACEBOOK_APP_SECRET: z.string().default(''),
+
+  /**
+   * E-mail (SMTP) dos avisos de mensagens. Sem SMTP_HOST, nada é enviado: em
+   * desenvolvimento o e-mail é salvo em storage/mails para conferir.
+   * Porta 465 usa SSL direto (SMTP_SECURE=true); 587 usa STARTTLS.
+   */
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: bool.default(false),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+  /** Remetente: "Nome <endereco@dominio>". O nome muda conforme quem fala (a loja ou a Opta). */
+  MAIL_FROM: z.string().default('Opta Commerce <nao-responda@optacommerce.com.br>'),
+  /** Quem na Opta recebe as mensagens das lojas (separados por vírgula). Vazio: os administradores da plataforma. */
+  SUPPORT_EMAIL: z.string().default(''),
+  /** Endereço do painel, para os links dos e-mails. Vazio: o PUBLIC_URL (em desenvolvimento, localhost:5173). */
+  DASHBOARD_URL: z.string().default(''),
 });
 
 export type Env = z.infer<typeof envSchema>;

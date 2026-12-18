@@ -4,6 +4,7 @@ import { Controller, Get, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { PRODUCT_MODEL, type Product } from '../catalog/catalog.schemas.js';
+import { CONVERSATION_MODEL, type Conversation } from '../chat/chat.schemas.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { notFound } from '../common/errors.js';
 import { StorePolicy } from '../common/store.policy.js';
@@ -81,6 +82,7 @@ export class NotificationsService {
     @InjectModel(STORE_MODEL) private readonly stores: Model<Store>,
     @InjectModel(PRODUCT_MODEL) private readonly products: Model<Product>,
     @InjectModel(ORDER_MODEL) private readonly orders: Model<Order>,
+    @InjectModel(CONVERSATION_MODEL) private readonly conversations: Model<Conversation>,
     private readonly stock: StockService,
   ) {}
 
@@ -89,10 +91,11 @@ export class NotificationsService {
     if (!store) throw notFound('Loja não encontrada.');
     const storeId = user.storeId;
     const owner = user.role === 'owner';
-    const [products, toShip, stock] = await Promise.all([
+    const [products, toShip, stock, unreadChats] = await Promise.all([
       this.products.countDocuments({ storeId, status: 'active' }),
       this.orders.countDocuments({ storeId, status: { $in: ['paid', 'preparing'] } }),
       this.stock.summary(storeId),
+      this.conversations.find({ storeId, storeUnread: { $gt: 0 } }).select('channel lastMessageAt').sort({ lastMessageAt: -1 }).limit(100).lean(),
     ]);
 
     const items: Notice[] = [];
@@ -106,8 +109,33 @@ export class NotificationsService {
         body: store.suspension?.reason
           ? `Motivo: ${store.suspension.reason.replace(/[.!?]?$/, '.')} Enquanto isso, a loja fica fora do ar. Fale com o suporte da Opta.`
           : 'A loja está fora do ar. Fale com o suporte da Opta para entender e reativar.',
-        href: '/ajuda',
-        cta: 'Falar com o suporte',
+        href: '/mensagens?caixa=opta&nova=1',
+        cta: 'Falar com a Opta',
+      });
+    }
+
+    // Mensagens esperando a loja: dos clientes e da Opta. O id muda a cada mensagem nova.
+    const fromCustomers = unreadChats.filter((c) => c.channel === 'customer');
+    const fromOpta = unreadChats.filter((c) => c.channel === 'support');
+    if (fromCustomers.length) {
+      const n = fromCustomers.length;
+      items.push({
+        id: `chat-customers:${n}:${fromCustomers[0]!.lastMessageAt.getTime()}`,
+        kind: 'action',
+        title: n === 1 ? '1 conversa de cliente sem resposta' : `${n} conversas de clientes sem resposta`,
+        body: 'Clientes mandaram mensagens pelo site da loja.',
+        href: '/mensagens',
+        cta: 'Ver mensagens',
+      });
+    }
+    if (fromOpta.length) {
+      items.push({
+        id: `chat-opta:${fromOpta.length}:${fromOpta[0]!.lastMessageAt.getTime()}`,
+        kind: 'action',
+        title: 'A Opta respondeu',
+        body: fromOpta.length === 1 ? 'Há uma resposta nova na conversa com a Opta.' : `Há respostas novas em ${fromOpta.length} conversas com a Opta.`,
+        href: '/mensagens?caixa=opta',
+        cta: 'Ver resposta',
       });
     }
 

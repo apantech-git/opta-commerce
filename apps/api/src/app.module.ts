@@ -28,6 +28,8 @@ import { PlatformPolicy } from './common/platform.policy.js';
 import { StorePolicy } from './common/store.policy.js';
 import { AdminController, AdminService } from './admin/admin.js';
 import { ReportsController, ReportsService } from './admin/reports.js';
+import { AdminChatController, ChatController, ChatService, StorefrontChatController } from './chat/chat.js';
+import { Mailer, SmtpMailer } from './mail/mailer.js';
 import { type Env, validateEnv } from './config/env.js';
 import { ModelsModule } from './database/models.module.js';
 import { AsaasGateway } from './payments/asaas.gateway.js';
@@ -154,6 +156,9 @@ function uploadsRoot(dir: string) {
     NotificationsController,
     AdminController,
     ReportsController,
+    ChatController,
+    AdminChatController,
+    StorefrontChatController,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -179,6 +184,8 @@ function uploadsRoot(dir: string) {
     NotificationsService,
     AdminService,
     ReportsService,
+    ChatService,
+    { provide: Mailer, useClass: SmtpMailer },
     { provide: SocialLogin, useClass: OAuthSocialLogin },
     { provide: ShippingProvider, useClass: MelhorEnvioShipping },
     // Gateway de pagamento atrás da camada própria (os testes trocam por um falso).

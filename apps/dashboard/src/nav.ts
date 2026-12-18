@@ -16,6 +16,7 @@ export type NavItem = {
 export const adminNav: NavItem[] = [
   { to: '/admin', label: 'Visão geral', icon: 'home' },
   { to: '/admin/lojas', label: 'Lojas parceiras', icon: 'store' },
+  { to: '/admin/mensagens', label: 'Mensagens', icon: 'chat' },
   { to: '/admin/relatorios', label: 'Relatórios', icon: 'download' },
 ]
 
@@ -33,6 +34,7 @@ export const nav: NavItem[] = [
     icon: 'box',
   },
   { to: '/clientes', label: 'Clientes', icon: 'users' },
+  { to: '/mensagens', label: 'Mensagens', icon: 'chat' },
   { to: '/cupons', label: 'Cupons', icon: 'percent' },
   { to: '/financeiro', label: 'Financeiro', icon: 'money', owner: true },
   {

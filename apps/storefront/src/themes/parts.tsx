@@ -81,6 +81,7 @@ const icons = {
   left: 'M19 12H5M11 6l-6 6 6 6',
   whatsapp: 'M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1Zm5-11c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2L9 9Z',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  chat: 'M4 5h16v11H10l-4 3.5V16H4z',
   menu: 'M4 7h16M4 12h16M4 17h16',
 } as const;
 
@@ -92,9 +93,13 @@ export function Icon({ name, size = 20 }: { name: keyof typeof icons; size?: num
   );
 }
 
-/** Contato no rodapé: WhatsApp e e-mail, se a loja tiver. */
+/** Contato no rodapé: mensagem pelo site (sempre) e WhatsApp e e-mail, se a loja tiver. */
 export function Contact({ whatsapp, email, className }: { whatsapp: string | null; email: string | null; className?: string }) {
-  const items: ReactNode[] = [];
+  const items: ReactNode[] = [
+    <Link key="m" href="/mensagens">
+      <Icon name="chat" size={16} /> Fale com a loja
+    </Link>,
+  ];
   if (whatsapp) {
     items.push(
       <a key="w" href={`https://wa.me/55${whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
@@ -109,7 +114,7 @@ export function Contact({ whatsapp, email, className }: { whatsapp: string | nul
       </a>,
     );
   }
-  return items.length ? <div className={className}>{items}</div> : null;
+  return <div className={className}>{items}</div>;
 }
 
 /** Faixa de aviso do topo (some se o texto estiver vazio). */

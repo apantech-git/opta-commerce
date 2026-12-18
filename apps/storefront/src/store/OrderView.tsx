@@ -233,6 +233,7 @@ export function OrderView({ slug, id, token }: { slug: string; id: string; token
             <h2>Dúvidas sobre o pedido?</h2>
             <p className="sp-order-muted">Guarde o link desta página: é por ele que você acompanha o pedido.</p>
             <p className="sp-order-contact">
+              <Link href={`/mensagens?nova=1&pedido=${order.number}`}>Mandar mensagem para a loja</Link>
               {wa && (
                 <a href={wa} target="_blank" rel="noopener noreferrer">
                   Falar com a loja pelo WhatsApp
