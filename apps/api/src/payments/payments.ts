@@ -33,13 +33,26 @@ export const activateSchema = z.object({
 export type ActivateDto = z.infer<typeof activateSchema>;
 
 /** O que falta nos dados da loja para abrir a conta (nomes como na tela de Dados da loja). */
-function missingData(s: Store): string[] {
-  const missing: string[] = [];
-  if (!s.document) missing.push('CNPJ ou CPF');
-  if (!s.email) missing.push('E-mail de contato');
-  if (!s.whatsapp && !(s.phone && s.phone.length === 11)) missing.push('WhatsApp (celular)');
-  if (!s.address?.zip) missing.push('Endereço');
+/** Campos de Dados da loja que o Asaas exige (o painel mostra os que faltam na aba Pagamentos). */
+export type MissingField = 'document' | 'email' | 'whatsapp' | 'address';
+const MISSING_LABEL: Record<MissingField, string> = {
+  document: 'CNPJ ou CPF',
+  email: 'E-mail de contato',
+  whatsapp: 'WhatsApp (celular)',
+  address: 'Endereço',
+};
+
+function missingFields(s: Store): MissingField[] {
+  const missing: MissingField[] = [];
+  if (!s.document) missing.push('document');
+  if (!s.email) missing.push('email');
+  if (!s.whatsapp && !(s.phone && s.phone.length === 11)) missing.push('whatsapp');
+  if (!s.address?.zip) missing.push('address');
   return missing;
+}
+
+function missingData(s: Store): string[] {
+  return missingFields(s).map((k) => MISSING_LABEL[k]);
 }
 
 /** Mensagem curta da situação geral, para o painel. */
@@ -50,6 +63,7 @@ export function paymentsView(s: Store, gateway: PaymentGateway) {
     sandbox: gateway.sandbox(),
     documentType: s.documentType ?? null,
     missing: missingData(s),
+    missingFields: missingFields(s),
     account:
       p?.state === 'active'
         ? {

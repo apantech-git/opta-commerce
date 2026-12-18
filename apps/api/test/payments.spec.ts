@@ -60,6 +60,7 @@ describe('pagamentos (conta de recebimento)', () => {
     const res = await view();
     expect(res.body).toMatchObject({ available: true, sandbox: true, account: null });
     expect(res.body.missing).toEqual(['CNPJ ou CPF', 'E-mail de contato', 'WhatsApp (celular)', 'Endereço']);
+    expect(res.body.missingFields).toEqual(['document', 'email', 'whatsapp', 'address']);
     const refused = await activate({ incomeCents: 500000, companyType: 'MEI' }, 422);
     expect(refused.body.message).toContain('Complete os dados da loja');
     expect(gateway.createAccount).not.toHaveBeenCalled();

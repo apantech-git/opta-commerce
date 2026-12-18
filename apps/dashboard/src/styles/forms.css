@@ -2188,15 +2188,15 @@ li[data-low] .level > i {
 }
 
 .settings-row-zip {
-  grid-template-columns: minmax(150px, 220px) 1fr;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
 }
 
 .settings-row-3 {
-  grid-template-columns: minmax(110px, 160px) 1fr 1fr;
+  grid-template-columns: minmax(96px, 160px) minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .settings-row-city {
-  grid-template-columns: 1fr 96px;
+  grid-template-columns: minmax(0, 1fr) 96px;
 }
 
 @media (max-width: 640px) {
@@ -2397,4 +2397,23 @@ li[data-low] .level > i {
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
+}
+
+/* Nota informativa dentro de um formulário (sem tom de erro). */
+.form-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.form-note svg {
+  flex: none;
+  margin-top: 1px;
 }

@@ -650,6 +650,27 @@ button {
   }
 }
 
+/* Número de avisos não lidos no sino. */
+.bell-count {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 2px solid var(--frame);
+  background: var(--ink);
+  color: var(--frame);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
 .icon-btn .dot {
   position: absolute;
   top: 11px;
@@ -1670,9 +1691,9 @@ button {
 
 .notif-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   margin-bottom: 14px;
 }
 
@@ -1763,15 +1784,63 @@ button {
   color: var(--card);
 }
 
-.notif-item[data-new]::before {
+/* Não lido: bolinha à esquerda e título forte. Lido: apagado, sem bolinha. */
+.notif-item:not([data-read])::before {
   content: '';
   position: absolute;
-  top: 18px;
+  top: 29px;
   left: -8px;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--ink);
+}
+
+.notif-item[data-read] .notif-icon,
+.notif-item[data-read] .notif-body strong,
+.notif-item[data-read] .notif-body p {
+  opacity: 0.55;
+}
+
+.notif-item[data-read] .notif-body strong {
+  font-weight: 600;
+}
+
+.notif-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.notif-mark,
+.notif-read-all {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.notif-mark:hover,
+.notif-read-all:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.notif-mark:focus-visible,
+.notif-read-all:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.notif-read-all {
+  margin-left: auto;
 }
 
 .notif-body {

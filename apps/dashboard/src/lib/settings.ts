@@ -41,7 +41,8 @@ export type StoreUpdate = {
 export type Member = { userId: string; name: string; email: string; role: Role; since: string }
 
 export const getStore = () => api<StoreInfo>('/store')
-export const saveStore = (body: StoreUpdate) => changed(api<StoreInfo>('/store', { method: 'PATCH', body }))
+/** Só os campos enviados mudam (a aba Pagamentos manda apenas os que faltam). */
+export const saveStore = (body: Partial<StoreUpdate>) => changed(api<StoreInfo>('/store', { method: 'PATCH', body }))
 
 export const listMembers = () => api<Member[]>('/store/members')
 export const addMember = (body: { name: string; email: string; role: Role; password?: string }) =>
@@ -109,6 +110,8 @@ export function tempPassword() {
 
 // ---------- Pagamentos (conta de recebimento no Asaas) ----------
 
+export type MissingField = 'document' | 'email' | 'whatsapp' | 'address'
+
 export type StepStatus = 'PENDING' | 'AWAITING_APPROVAL' | 'APPROVED' | 'REJECTED'
 export type CompanyType = 'MEI' | 'LIMITED' | 'INDIVIDUAL' | 'ASSOCIATION'
 
@@ -117,6 +120,8 @@ export type PaymentsInfo = {
   sandbox: boolean
   documentType: 'cpf' | 'cnpj' | null
   missing: string[]
+  /** Os mesmos campos de `missing`, pela chave (para preencher na própria aba Pagamentos). */
+  missingFields: MissingField[]
   account: null | {
     status: { commercialInfo: StepStatus; bankAccountInfo: StepStatus; documentation: StepStatus; general: StepStatus }
     ready: boolean

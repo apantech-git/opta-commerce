@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useSession } from '../lib/auth.ts'
-import { markSeen, type NoticeKind, seenOf, useNotifications } from '../lib/notifications.ts'
+import { markRead, markUnread, type NoticeKind, useNotifications } from '../lib/notifications.ts'
 import { Icon, type IconName } from './Icon.tsx'
 
 const KIND_ICON: Record<NoticeKind, IconName> = { setup: 'store', action: 'alert', info: 'history' }
@@ -18,16 +18,16 @@ function iconFor(id: string, kind: NoticeKind): IconName {
 }
 
 /**
- * Sino do topo: abre os avisos da loja. A bolinha aparece quando há algo que
- * a pessoa ainda não viu neste navegador; abrir o sino marca tudo como visto.
+ * Sino do topo: abre os avisos da loja. O número mostra quantos a pessoa
+ * ainda não leu neste navegador. Cada aviso tem "Marcar como lido"; abrir
+ * o aviso também marca.
  */
 export function Notifications() {
   const session = useSession()
   const storeId = session?.store.id ?? ''
   const { pathname } = useLocation()
-  const { notices, unseen } = useNotifications(storeId, pathname)
+  const { notices, read, unread } = useNotifications(storeId, pathname)
   const [open, setOpen] = useState(false)
-  const [fresh, setFresh] = useState<Set<string>>(new Set())
   const wrap = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const panelId = useId()
@@ -58,17 +58,12 @@ export function Notifications() {
   }, [open])
 
   function toggle() {
-    if (open) return setOpen(false)
-    // Guarda o que era novo antes de marcar como visto, para destacar na lista.
-    const seenBefore = new Set(seenOf(storeId))
-    setFresh(new Set((notices?.items ?? []).filter((n) => !seenBefore.has(n.id)).map((n) => n.id)))
-    setOpen(true)
-    markSeen(storeId)
+    setOpen((v) => !v)
   }
 
   const items = notices?.items ?? []
   const setup = notices?.setup
-  const label = unseen ? `Avisos (${unseen} ${unseen === 1 ? 'novo' : 'novos'})` : 'Avisos'
+  const label = unread ? `Avisos (${unread} não ${unread === 1 ? 'lido' : 'lidos'})` : 'Avisos'
 
   return (
     <div className="notif" ref={wrap}>
@@ -83,14 +78,25 @@ export function Notifications() {
         onClick={toggle}
       >
         <Icon name="bell" />
-        {unseen > 0 && <span className="dot" aria-hidden="true" />}
+        {unread > 0 && (
+          <span className="bell-count" aria-hidden="true">
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
       </button>
 
       {open && (
         <div className="notif-panel" id={panelId} role="dialog" aria-label="Avisos">
           <div className="notif-head">
             <h2>Avisos</h2>
-            {items.length > 0 && <span className="muted">{items.length === 1 ? '1 aviso' : `${items.length} avisos`}</span>}
+            {items.length > 0 && (
+              <span className="muted">{unread ? `${unread} não ${unread === 1 ? 'lido' : 'lidos'}` : 'Todos lidos'}</span>
+            )}
+            {unread > 0 && (
+              <button type="button" className="notif-read-all" onClick={() => markRead(storeId)}>
+                Marcar todos como lidos
+              </button>
+            )}
           </div>
 
           {setup && setup.done < setup.total && (
@@ -126,24 +132,44 @@ export function Notifications() {
             </div>
           ) : (
             <ul className="notif-list">
-              {items.map((n) => (
-                <li key={n.id} className="notif-item" data-kind={n.kind} data-new={fresh.has(n.id) || undefined}>
+              {items.map((n) => {
+                const isRead = read.has(n.id)
+                return (
+                <li key={n.id} className="notif-item" data-kind={n.kind} data-read={isRead || undefined}>
                   <span className="notif-icon" aria-hidden="true">
                     <Icon name={iconFor(n.id, n.kind)} size={17} />
                   </span>
                   <div className="notif-body">
                     <strong>
                       {n.title}
-                      {fresh.has(n.id) && <span className="sr-only"> (novo)</span>}
+                      {!isRead && <span className="sr-only"> (não lido)</span>}
                     </strong>
                     <p>{n.body}</p>
-                    <Link viewTransition to={n.href} className="notif-cta" onClick={() => setOpen(false)}>
-                      {n.cta}
-                      <Icon name="arrow" size={13} strokeWidth={2.2} />
-                    </Link>
+                    <div className="notif-actions">
+                      <Link
+                        viewTransition
+                        to={n.href}
+                        className="notif-cta"
+                        onClick={() => {
+                          markRead(storeId, [n.id])
+                          setOpen(false)
+                        }}
+                      >
+                        {n.cta}
+                        <Icon name="arrow" size={13} strokeWidth={2.2} />
+                      </Link>
+                      <button
+                        type="button"
+                        className="notif-mark"
+                        onClick={() => (isRead ? markUnread(storeId, n.id) : markRead(storeId, [n.id]))}
+                      >
+                        {isRead ? 'Marcar como não lido' : 'Marcar como lido'}
+                      </button>
+                    </div>
                   </div>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           )}
         </div>

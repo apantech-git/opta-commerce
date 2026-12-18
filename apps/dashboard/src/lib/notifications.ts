@@ -50,44 +50,62 @@ export async function changed<T>(request: Promise<T>): Promise<T> {
   return res
 }
 
-// ---------- Já vistos (por loja, neste navegador) ----------
+// ---------- Lidos (por loja, neste navegador) ----------
 
-const seenKey = (storeId: string) => `opta-avisos-vistos:${storeId}`
-let seenCache: { storeId: string; ids: Set<string> } | null = null
+// Mesma chave de antes: o que a pessoa já tinha visto continua lido.
+const readKey = (storeId: string) => `opta-avisos-vistos:${storeId}`
+let readCache: { storeId: string; ids: Set<string> } | null = null
+let readVersion = 0
 
-/** Avisos já vistos nesta loja, neste navegador. */
-export function seenOf(storeId: string): Set<string> {
-  if (seenCache?.storeId === storeId) return seenCache.ids
+/** Avisos marcados como lidos nesta loja, neste navegador. */
+function readOf(storeId: string): Set<string> {
+  if (readCache?.storeId === storeId) return readCache.ids
   let ids: string[] = []
   try {
-    ids = JSON.parse(localStorage.getItem(seenKey(storeId)) ?? '[]') as string[]
+    ids = JSON.parse(localStorage.getItem(readKey(storeId)) ?? '[]') as string[]
   } catch {
     ids = []
   }
-  seenCache = { storeId, ids: new Set(ids) }
-  return seenCache.ids
+  readCache = { storeId, ids: new Set(ids) }
+  return readCache.ids
 }
 
-/** Marca os avisos atuais como vistos (ao abrir o sino): a bolinha some até chegar algo novo. */
-export function markSeen(storeId: string) {
-  if (!notices) return
-  const ids = notices.items.map((n) => n.id)
-  seenCache = { storeId, ids: new Set(ids) }
+function saveRead(storeId: string, ids: Set<string>) {
+  // Guarda só os avisos que ainda existem: o id muda quando o conteúdo muda.
+  const current = new Set(notices?.items.map((n) => n.id) ?? [])
+  const kept = notices ? new Set([...ids].filter((id) => current.has(id))) : ids
+  readCache = { storeId, ids: kept }
+  readVersion += 1
   try {
-    localStorage.setItem(seenKey(storeId), JSON.stringify(ids))
+    localStorage.setItem(readKey(storeId), JSON.stringify([...kept]))
   } catch {
-    // Sem armazenamento: a bolinha volta na próxima visita.
+    // Sem armazenamento: vale até recarregar a página.
   }
   emit()
 }
 
-let snapshot: { notices: Notices | null; unseen: number; storeId: string } | null = null
+/** Marca como lidos os avisos indicados (sem lista: todos os atuais). */
+export function markRead(storeId: string, ids?: string[]) {
+  const next = new Set(readOf(storeId))
+  for (const id of ids ?? notices?.items.map((n) => n.id) ?? []) next.add(id)
+  saveRead(storeId, next)
+}
 
-function read(storeId: string) {
-  const seen = seenOf(storeId)
-  const unseen = notices ? notices.items.filter((n) => !seen.has(n.id)).length : 0
-  if (snapshot?.notices !== notices || snapshot.unseen !== unseen || snapshot.storeId !== storeId) {
-    snapshot = { notices, unseen, storeId }
+/** Volta o aviso para "não lido". */
+export function markUnread(storeId: string, id: string) {
+  const next = new Set(readOf(storeId))
+  next.delete(id)
+  saveRead(storeId, next)
+}
+
+type Snapshot = { notices: Notices | null; read: Set<string>; unread: number; storeId: string; version: number }
+let snapshot: Snapshot | null = null
+
+function read(storeId: string): Snapshot {
+  const ids = readOf(storeId)
+  if (snapshot?.notices !== notices || snapshot.storeId !== storeId || snapshot.version !== readVersion) {
+    const unread = notices ? notices.items.filter((n) => !ids.has(n.id)).length : 0
+    snapshot = { notices, read: ids, unread, storeId, version: readVersion }
   }
   return snapshot
 }

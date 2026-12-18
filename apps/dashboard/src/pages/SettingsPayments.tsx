@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon.tsx'
 import { Segmented } from '../components/Segmented.tsx'
@@ -10,9 +10,16 @@ import {
   approveSandbox,
   type CompanyType,
   companyTypes,
+  digits,
   getPayments,
+  lookupZip,
+  maskDocument,
+  maskPhone,
+  maskZip,
+  type MissingField,
   type PaymentsInfo,
   refreshPayments,
+  saveStore,
   type StepStatus,
   stepLabel,
 } from '../lib/settings.ts'
@@ -123,12 +130,7 @@ function ActivateCard({ info, onChange }: { info: PaymentsInfo; onChange: (p: Pa
           <li data-done={!blocked || undefined}>
             <strong>Dados da loja completos</strong>
             {blocked ? (
-              <span>
-                Falta: {info.missing.join(', ')}.{' '}
-                <Link viewTransition to="/configuracoes" className="link">
-                  Completar
-                </Link>
-              </span>
+              <span>Falta: {info.missing.join(', ')}. Preencha ao lado.</span>
             ) : (
               <span>CNPJ ou CPF, contato e endereço já estão em Dados da loja.</span>
             )}
@@ -149,6 +151,9 @@ function ActivateCard({ info, onChange }: { info: PaymentsInfo; onChange: (p: Pa
         <FeeNote />
       </section>
 
+      {blocked ? (
+        <MissingDataCard fields={info.missingFields} onSaved={() => void getPayments().then(onChange)} />
+      ) : (
       <section className="card reveal" style={stagger(3)}>
         <div className="card-head">
           <div>
@@ -230,7 +235,173 @@ function ActivateCard({ info, onChange }: { info: PaymentsInfo; onChange: (p: Pa
           </div>
         </form>
       </section>
+      )}
     </div>
+  )
+}
+
+type MissingDraft = { document: string; email: string; whatsapp: string; zip: string; street: string; number: string; complement: string; district: string; city: string; state: string }
+const emptyDraft: MissingDraft = { document: '', email: '', whatsapp: '', zip: '', street: '', number: '', complement: '', district: '', city: '', state: '' }
+
+/**
+ * Dados da loja que faltam para abrir a conta, preenchidos aqui mesmo. Salva
+ * no mesmo cadastro de Configurações → Dados da loja (só os campos que faltam).
+ */
+function MissingDataCard({ fields, onSaved }: { fields: MissingField[]; onSaved: () => void }) {
+  const id = useId()
+  const [d, setD] = useState<MissingDraft>(emptyDraft)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [zipState, setZipState] = useState<'idle' | 'looking' | 'missing'>('idle')
+  const lastZip = useRef('')
+  const need = (f: MissingField) => fields.includes(f)
+
+  // CEP completo: rua, bairro, cidade e UF vêm sozinhos.
+  const zip = digits(d.zip)
+  useEffect(() => {
+    if (zip.length !== 8 || zip === lastZip.current) return
+    lastZip.current = zip
+    let alive = true
+    setZipState('looking')
+    void lookupZip(zip).then((found) => {
+      if (!alive) return
+      setZipState(found ? 'idle' : 'missing')
+      if (found) setD((x) => ({ ...x, ...found }))
+    })
+    return () => {
+      alive = false
+    }
+  }, [zip])
+
+  const set = (k: keyof MissingDraft, v: string) => {
+    setD((x) => ({ ...x, [k]: v }))
+    const key = ['zip', 'street', 'number', 'complement', 'district', 'city', 'state'].includes(k) ? `address.${k}` : k
+    if (errors[key]) setErrors((e) => ({ ...e, [key]: '' }))
+  }
+
+  function validate() {
+    const e: Record<string, string> = {}
+    if (need('document') && ![11, 14].includes(digits(d.document).length)) e.document = 'CPF tem 11 dígitos e CNPJ, 14.'
+    if (need('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Informe um e-mail válido.'
+    if (need('whatsapp') && digits(d.whatsapp).length !== 11) e.whatsapp = 'Celular com DDD: 11 dígitos.'
+    if (need('address')) {
+      if (digits(d.zip).length !== 8) e['address.zip'] = 'CEP deve ter 8 dígitos.'
+      if (!d.street.trim()) e['address.street'] = 'Informe a rua.'
+      if (!d.number.trim()) e['address.number'] = 'Informe o número (ou s/n).'
+      if (!d.district.trim()) e['address.district'] = 'Informe o bairro.'
+      if (!d.city.trim()) e['address.city'] = 'Informe a cidade.'
+      if (!/^[A-Za-z]{2}$/.test(d.state.trim())) e['address.state'] = 'Sigla do estado.'
+    }
+    return e
+  }
+
+  async function onSubmit(ev: FormEvent) {
+    ev.preventDefault()
+    const e = validate()
+    setErrors(e)
+    setError('')
+    if (Object.keys(e).length) return
+    setSaving(true)
+    try {
+      await saveStore({
+        ...(need('document') && { document: digits(d.document) }),
+        ...(need('email') && { email: d.email.trim() }),
+        ...(need('whatsapp') && { whatsapp: digits(d.whatsapp) }),
+        ...(need('address') && {
+          address: {
+            zip: digits(d.zip),
+            street: d.street.trim(),
+            number: d.number.trim(),
+            complement: d.complement.trim() || undefined,
+            district: d.district.trim(),
+            city: d.city.trim(),
+            state: d.state.trim().toUpperCase(),
+          },
+        }),
+      })
+      toast('Dados da loja salvos. Agora é só abrir a conta.')
+      onSaved()
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrors(err.fields)
+        setError(Object.keys(err.fields).length ? 'Confira os campos marcados.' : err.message)
+      } else setError('Não foi possível salvar agora. Tente de novo.')
+      setSaving(false)
+    }
+  }
+
+  const input = (
+    k: keyof MissingDraft,
+    label: string,
+    opts: { key?: string; hint?: string; mask?: (v: string) => string; placeholder?: string; inputMode?: 'numeric' | 'tel' | 'email'; type?: string; maxLength?: number } = {},
+  ) => {
+    const { key = k, hint, mask, ...rest } = opts
+    return (
+      <div className="field" data-invalid={errors[key] ? '' : undefined}>
+        <label htmlFor={`${id}-${k}`}>{label}</label>
+        <div className="input input-sm">
+          <input id={`${id}-${k}`} value={d[k]} aria-invalid={!!errors[key]} onChange={(e) => set(k, mask ? mask(e.target.value) : e.target.value)} {...rest} />
+        </div>
+        {errors[key] ? <span className="field-error">{errors[key]}</span> : hint && <span className="field-hint">{hint}</span>}
+      </div>
+    )
+  }
+
+  return (
+    <section className="card reveal" style={stagger(3)}>
+      <div className="card-head">
+        <div>
+          <h2>Complete os dados da loja</h2>
+          <p>O Asaas pede estes dados para abrir a conta. Depois de salvar, o formulário de abertura aparece aqui.</p>
+        </div>
+      </div>
+      <form className="form-stack" onSubmit={onSubmit} noValidate>
+        <div className="form-note">
+          <Icon name="info" size={18} />
+          <span>
+            O que você preencher aqui é salvo em <Link viewTransition to="/configuracoes" className="link">Dados da loja</Link>, o mesmo
+            cadastro: não precisa preencher de novo lá.
+          </span>
+        </div>
+        {error && (
+          <div className="form-alert" role="alert">
+            <Icon name="alert" size={18} />
+            {error}
+          </div>
+        )}
+        {need('document') && input('document', 'CNPJ ou CPF', { inputMode: 'numeric', mask: maskDocument, placeholder: '00.000.000/0000-00', hint: 'O titular da conta de recebimento.' })}
+        {need('whatsapp') &&
+          input('whatsapp', 'WhatsApp (celular)', { inputMode: 'tel', mask: maskPhone, placeholder: '(11) 99999-9999', hint: 'Aparece no rodapé da loja para os clientes.' })}
+        {need('email') && input('email', 'E-mail de contato', { type: 'email', inputMode: 'email', maxLength: 120, hint: 'Aparece na loja e recebe os avisos de mensagens.' })}
+        {need('address') && (
+          <>
+            {input('zip', 'CEP', {
+              key: 'address.zip',
+              inputMode: 'numeric',
+              mask: maskZip,
+              placeholder: '00000-000',
+              hint: zipState === 'looking' ? 'Buscando o endereço…' : zipState === 'missing' ? 'CEP não encontrado. Preencha à mão.' : 'Rua, bairro e cidade vêm sozinhos.',
+            })}
+            {input('street', 'Rua', { key: 'address.street', maxLength: 200 })}
+            <div className="settings-row settings-row-3">
+              {input('number', 'Número', { key: 'address.number', maxLength: 20 })}
+              {input('complement', 'Complemento', { key: 'address.complement', maxLength: 100 })}
+              {input('district', 'Bairro', { key: 'address.district', maxLength: 100 })}
+            </div>
+            <div className="settings-row settings-row-city">
+              {input('city', 'Cidade', { key: 'address.city', maxLength: 100 })}
+              {input('state', 'UF', { key: 'address.state', maxLength: 2, mask: (v) => v.replace(/[^a-zA-Z]/g, '').toUpperCase() })}
+            </div>
+          </>
+        )}
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
+            {saving ? 'Salvando…' : 'Salvar e continuar'}
+          </button>
+        </div>
+      </form>
+    </section>
   )
 }
 
