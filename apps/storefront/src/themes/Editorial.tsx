@@ -53,12 +53,10 @@ export function EdFooter({ shell }: { shell: StoreShell }) {
             </Link>
           ))}
         </div>
-        {(store.whatsapp || store.email) && (
-          <div>
-            <h3>Atendimento</h3>
-            <Contact whatsapp={store.whatsapp} email={store.email} className="ed-contact" />
-          </div>
-        )}
+        <div>
+          <h3>Atendimento</h3>
+          <Contact whatsapp={store.whatsapp} email={store.email} className="ed-contact" />
+        </div>
         <p className="ed-foot-about" data-edit="about">{a.texts.about}</p>
         <LegalLinks className="ed-foot-legal" />
       </div>

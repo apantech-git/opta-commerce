@@ -77,12 +77,10 @@ export function MkFooter({ shell }: { shell: StoreShell }) {
           ))}
           <Link href="/produtos">Todos os produtos</Link>
         </div>
-        {(store.whatsapp || store.email) && (
-          <div className="mk-foot-col">
-            <h3>Atendimento</h3>
-            <Contact whatsapp={store.whatsapp} email={store.email} className="mk-contact" />
-          </div>
-        )}
+        <div className="mk-foot-col">
+          <h3>Atendimento</h3>
+          <Contact whatsapp={store.whatsapp} email={store.email} className="mk-contact" />
+        </div>
       </div>
       <LegalLinks className="wrap" />
     </footer>
