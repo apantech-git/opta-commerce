@@ -4,11 +4,12 @@ import { Segmented } from '../components/Segmented.tsx'
 import { stagger } from '../lib/motion.ts'
 import '../styles/help.css'
 
-type Tab = 'duvidas' | 'pagamentos' | 'privacidade'
+type Tab = 'duvidas' | 'pagamentos' | 'termos' | 'privacidade'
 
 const tabs: { value: Tab; label: string }[] = [
   { value: 'duvidas', label: 'Dúvidas frequentes' },
   { value: 'pagamentos', label: 'Pagamentos e taxas' },
+  { value: 'termos', label: 'Termos de uso' },
   { value: 'privacidade', label: 'Privacidade' },
 ]
 
@@ -19,9 +20,10 @@ const COMPANY = {
   city: 'Campinas - SP',
   email: 'contato@apantech.com.br',
 }
-const POLICY_UPDATED = '16 de dezembro de 2026'
+const POLICY_UPDATED = '18 de dezembro de 2026'
+const TERMS_UPDATED = '18 de dezembro de 2026'
 
-/** Ajuda: dúvidas frequentes, como funcionam pagamentos e taxas, e a política de privacidade. A aba fica na URL (`?aba=`). */
+/** Ajuda: dúvidas frequentes, pagamentos e taxas, termos de uso e a política de privacidade. A aba fica na URL (`?aba=`). */
 export function Help() {
   const [params, setParams] = useSearchParams()
   const tab = tabs.find((t) => t.value === params.get('aba'))?.value ?? 'duvidas'
@@ -31,7 +33,7 @@ export function Help() {
       <div className="page-head reveal" style={stagger(0)}>
         <div>
           <h1>Ajuda</h1>
-          <p>Como a Opta funciona, quanto custa vender e como cuidamos dos dados.</p>
+          <p>Como a Opta funciona, quanto custa vender, as regras de uso e como cuidamos dos dados.</p>
         </div>
       </div>
       <div className="settings-tabs help-tabs reveal" style={stagger(1)}>
@@ -46,6 +48,7 @@ export function Help() {
       </div>
       {tab === 'duvidas' && <Faq />}
       {tab === 'pagamentos' && <Payments />}
+      {tab === 'termos' && <Terms />}
       {tab === 'privacidade' && <Privacy />}
       <p className="help-contact reveal" style={stagger(3)}>
         Não achou o que procurava? Escreva para <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>.
@@ -138,9 +141,30 @@ const FAQ: { group: string; items: { q: string; a: ReactNode }[] }[] = [
         q: 'Como o cliente paga?',
         a: (
           <p>
-            Com <strong>Pix</strong>, que aparece na própria loja (QR Code e copia e cola), ou com <strong>cartão de crédito à vista</strong>, na página segura do Asaas. Os
-            dados do cartão nunca passam pela Opta nem pela sua loja. Parcelamento e boleto ainda não estão disponíveis.
+            Com <strong>Pix</strong>, que aparece na própria loja (QR Code e copia e cola), ou com <strong>cartão de crédito à vista</strong>, na página segura do Asaas.
+            Produtos de assinatura mensal são pagos só no cartão, digitado na loja e enviado direto ao Asaas, sem ser gravado pela Opta nem pela sua loja. Parcelamento e
+            boleto ainda não estão disponíveis.
           </p>
+        ),
+      },
+      {
+        q: 'Como funciona a assinatura mensal?',
+        a: (
+          <>
+            <p>
+              Abra um produto e escolha <strong>Assinatura mensal</strong> em Forma de venda. O preço da variação vira a mensalidade, e o frete até o cliente é somado e fica
+              fixo. O produto deixa de ir para a sacola: o cliente assina pela página dele, com o cartão de crédito.
+            </p>
+            <p>
+              A primeira mensalidade é cobrada na hora e as próximas todo mês, pelo Asaas. Cada mês pago vira um pedido <strong>Pago</strong> em{' '}
+              <Link to="/pedidos">Pedidos</Link>, marcado como assinatura, para você enviar como qualquer outro. Acompanhe quem assina em{' '}
+              <Link to="/assinaturas">Assinaturas</Link>.
+            </p>
+            <p>
+              O cliente pode cancelar quando quiser, em Minha conta, no site. O cancelamento vale na hora, e você recebe um aviso aqui e por e-mail. Os meses já pagos
+              continuam valendo e precisam ser enviados. As regras completas estão em <Link to="/ajuda?aba=termos">Termos de uso</Link>.
+            </p>
+          </>
         ),
       },
       {
@@ -311,6 +335,101 @@ function Payments() {
   )
 }
 
+// ---------- Termos de uso ----------
+
+function Terms() {
+  const c = COMPANY
+  return (
+    <article className="card legal reveal" style={stagger(2)}>
+      <header className="card-head">
+        <div>
+          <h2>Termos de uso da Opta Commerce</h2>
+          <p>As regras para lojas que vendem pela Opta: o que a plataforma faz, o que fica com a loja e como funcionam as assinaturas. Atualizados em {TERMS_UPDATED}.</p>
+        </div>
+      </header>
+
+      <h3>O serviço</h3>
+      <p>
+        A Opta Commerce, da {c.name}, CNPJ {c.cnpj}, fornece o painel, a loja virtual e a integração com pagamentos (Asaas) e frete (Melhor Envio). Quem vende os produtos,
+        emite a nota fiscal, entrega e atende o cliente é a loja.
+      </p>
+
+      <h3>Conta e equipe</h3>
+      <ul>
+        <li>Os dados da loja precisam ser verdadeiros: eles aparecem para os clientes e são usados para abrir a conta de recebimento no Asaas.</li>
+        <li>Quem tem acesso ao painel responde pelo que faz nele. Cada pessoa da equipe usa o próprio login.</li>
+        <li>A Opta pode suspender lojas usadas para fraude, produtos ilegais ou em desacordo com estes termos, avisando o motivo.</li>
+      </ul>
+
+      <h3>Comissão</h3>
+      <p>
+        A Opta cobra 2% de cada venda paga (produtos mais frete, menos descontos), separados pelo split do Asaas no momento do pagamento. Não há mensalidade nem taxa de
+        cadastro. Em assinaturas, os 2% valem para cada mensalidade paga.
+      </p>
+
+      <h3>Vendas, entregas e clientes</h3>
+      <ul>
+        <li>A loja cumpre o Código de Defesa do Consumidor: preço e frete claros antes do pagamento, entrega no prazo informado e direito de arrependimento em 7 dias.</li>
+        <li>Pedidos pagos devem ser enviados. Cancelar um pedido pago obriga a devolver o valor ao cliente, pelo Asaas.</li>
+        <li>Os dados dos clientes servem para atender as compras. Novidades e ofertas só vão para quem autorizou.</li>
+      </ul>
+
+      <h3 id="assinaturas">Assinaturas mensais</h3>
+      <p>Um produto marcado como assinatura mensal é cobrado automaticamente todo mês no cartão do cliente, e cada mês pago vira um pedido para enviar.</p>
+      <ul>
+        <li>
+          <strong>Condições claras:</strong> antes de assinar, o cliente vê a mensalidade (produto mais frete), a data da cobrança e a regra de cancelamento, e precisa
+          aceitá-las. A descrição do produto deve dizer o que vem em cada envio.
+        </li>
+        <li>
+          <strong>Valor fixo:</strong> a mensalidade é a combinada na adesão. Mudar o preço do produto no painel não muda as assinaturas que já existem.
+        </li>
+        <li>
+          <strong>Cobrança:</strong> feita pelo Asaas, na conta da loja. A primeira mensalidade é cobrada na hora; as seguintes, no mesmo dia de cada mês. Se o cartão for
+          recusado, o Asaas tenta de novo, e o pedido do mês só é criado quando a cobrança passar.
+        </li>
+        <li>
+          <strong>Envio:</strong> cada mês pago aparece em Pedidos como pago e marcado como assinatura, e deve ser enviado como qualquer pedido. Se faltar estoque, o pedido
+          é criado mesmo assim e fica marcado para a loja repor antes de enviar.
+        </li>
+        <li>
+          <strong>Cancelamento a qualquer momento:</strong> o cliente cancela quando quiser em Minha conta, no site da loja, sem multa nem prazo mínimo. O cancelamento
+          vale na hora: o Asaas para de cobrar e apaga as cobranças pendentes. A loja não pode impedir nem atrasar o cancelamento. Pedidos de cancelamento feitos por
+          outros canais (WhatsApp, e-mail) devem ser atendidos pelo painel, em Assinaturas.
+        </li>
+        <li>
+          <strong>Meses já pagos:</strong> continuam valendo depois do cancelamento e precisam ser enviados.
+        </li>
+        <li>
+          <strong>Aviso:</strong> quando um cliente cancela, a loja recebe um aviso no painel e por e-mail.
+        </li>
+        <li>
+          <strong>Dados do cartão:</strong> passam pelo servidor da Opta direto para o Asaas e não são gravados. A loja e a Opta veem só a bandeira e os quatro últimos
+          números.
+        </li>
+      </ul>
+
+      <h3>Disponibilidade</h3>
+      <p>
+        A Opta trabalha para manter o painel e as lojas no ar o tempo todo, mas pode haver paradas para manutenção ou falhas de fornecedores (hospedagem, Asaas, Melhor
+        Envio). Pagamentos e saldo ficam sempre no Asaas, em nome da loja.
+      </p>
+
+      <h3>Encerramento</h3>
+      <p>
+        A loja pode parar de usar a Opta quando quiser. Antes, cancele as assinaturas ativas, para que nenhum cliente continue sendo cobrado, e envie os pedidos já pagos.
+        Pedidos e dados fiscais ficam guardados pelos prazos da lei.
+      </p>
+
+      <h3>Mudanças e contato</h3>
+      <p>
+        A Opta pode atualizar estes termos; a data no topo mostra a versão em vigor, e mudanças importantes são avisadas no painel antes de valer. Dúvidas:{' '}
+        <a href={`mailto:${c.email}`}>{c.email}</a>.
+      </p>
+    </article>
+  )
+}
+
 // ---------- Política de privacidade ----------
 
 function Privacy() {
@@ -355,7 +474,8 @@ function Privacy() {
           documentos pedidos na análise são enviados direto ao Asaas, não à Opta.
         </li>
         <li>
-          <strong>Clientes das lojas:</strong> nome, e-mail, celular, CPF, endereço de entrega, produtos comprados, valores e a escolha de receber ou não novidades da loja.
+          <strong>Clientes das lojas:</strong> nome, e-mail, celular, CPF, endereço de entrega, produtos comprados, valores, assinaturas (com a bandeira e os quatro últimos
+          números do cartão) e a escolha de receber ou não novidades da loja.
         </li>
       </ul>
 
@@ -374,7 +494,8 @@ function Privacy() {
       <ul>
         <li>
           <strong>Asaas</strong> (instituição de pagamento): dados da loja para abrir a conta de recebimento, e nome, e-mail, celular e CPF do cliente para gerar a cobrança.
-          Os dados do cartão são digitados na página do Asaas e não passam pela Opta.
+          Nas compras avulsas, os dados do cartão são digitados na página do Asaas e não passam pela Opta. Nas assinaturas mensais, o cartão é digitado na loja e passa
+          pelo servidor da Opta só para ser enviado ao Asaas, sem ser gravado nem registrado em log; a Opta guarda apenas a bandeira e os quatro últimos números.
         </li>
         <li>
           <strong>Melhor Envio:</strong> CEP de origem e de destino, peso, medidas e valor dos produtos, para cotar o frete.

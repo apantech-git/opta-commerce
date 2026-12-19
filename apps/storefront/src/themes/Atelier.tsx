@@ -69,6 +69,7 @@ export function AtCard({ p }: { p: StoreProduct }) {
         <span className="at-price">
           {p.compareAtPriceCents && <s>{price(p.compareAtPriceCents)}</s>}
           {price(p.priceCents)}
+          {p.subscription && <span className="sp-per">/mês</span>}
         </span>
       </span>
       <small>{p.inStock ? variantsLabel(p) : 'Esgotado'}</small>

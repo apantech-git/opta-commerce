@@ -2417,3 +2417,40 @@ li[data-low] .level > i {
   flex: none;
   margin-top: 1px;
 }
+
+/* Meses de uma assinatura: mês, data do pagamento e o pedido de envio. */
+.sub-cycles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.sub-cycles li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.sub-cycles li:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.sub-cycle-n {
+  font-weight: 650;
+}
+.sub-cycle-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .sub-cycles li {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .sub-cycle-order {
+    grid-column: 2;
+  }
+}

@@ -10,6 +10,7 @@ import { notFound } from '../common/errors.js';
 import { StorePolicy } from '../common/store.policy.js';
 import { ORDER_MODEL, type Order } from '../orders/orders.schemas.js';
 import { StockService } from '../stock/stock.js';
+import { SUBSCRIPTION_MODEL, type Subscription } from '../subscriptions/subscription.schema.js';
 import { STORE_MODEL, type Store } from '../stores/store.schema.js';
 
 /**
@@ -83,6 +84,7 @@ export class NotificationsService {
     @InjectModel(PRODUCT_MODEL) private readonly products: Model<Product>,
     @InjectModel(ORDER_MODEL) private readonly orders: Model<Order>,
     @InjectModel(CONVERSATION_MODEL) private readonly conversations: Model<Conversation>,
+    @InjectModel(SUBSCRIPTION_MODEL) private readonly subscriptions: Model<Subscription>,
     private readonly stock: StockService,
   ) {}
 
@@ -91,11 +93,19 @@ export class NotificationsService {
     if (!store) throw notFound('Loja não encontrada.');
     const storeId = user.storeId;
     const owner = user.role === 'owner';
-    const [products, toShip, stock, unreadChats] = await Promise.all([
+    const weekAgo = new Date(Date.now() - 7 * 86_400_000);
+    const [products, toShip, stock, unreadChats, canceledSubs, pastDue] = await Promise.all([
       this.products.countDocuments({ storeId, status: 'active' }),
       this.orders.countDocuments({ storeId, status: { $in: ['paid', 'preparing'] } }),
       this.stock.summary(storeId),
       this.conversations.find({ storeId, storeUnread: { $gt: 0 } }).select('channel lastMessageAt').sort({ lastMessageAt: -1 }).limit(100).lean(),
+      this.subscriptions
+        .find({ storeId, status: 'canceled', canceledBy: 'customer', canceledAt: { $gte: weekAgo } })
+        .select('canceledAt customer.name item.name')
+        .sort({ canceledAt: -1 })
+        .limit(50)
+        .lean(),
+      this.subscriptions.countDocuments({ storeId, status: 'past_due' }),
     ]);
 
     const items: Notice[] = [];
@@ -147,6 +157,33 @@ export class NotificationsService {
         body: 'Pagos e esperando a separação ou o envio.',
         href: '/pedidos',
         cta: 'Ver pedidos',
+      });
+    }
+
+    // Assinaturas: canceladas pelos clientes nos últimos 7 dias e cobranças recusadas.
+    if (canceledSubs.length) {
+      const n = canceledSubs.length;
+      const last = canceledSubs[0]!;
+      items.push({
+        id: `subs-canceled:${n}:${last.canceledAt?.getTime() ?? 0}`,
+        kind: 'action',
+        title: n === 1 ? 'Assinatura cancelada pelo cliente' : `${n} assinaturas canceladas por clientes`,
+        body:
+          n === 1
+            ? `${last.customer.name} cancelou a assinatura de ${last.item.name}. Meses já pagos continuam valendo.`
+            : 'Nos últimos 7 dias. Meses já pagos continuam valendo e devem ser enviados.',
+        href: '/assinaturas?status=canceled',
+        cta: 'Ver assinaturas',
+      });
+    }
+    if (pastDue > 0) {
+      items.push({
+        id: `subs-past-due:${pastDue}`,
+        kind: 'info',
+        title: pastDue === 1 ? '1 assinatura com cobrança recusada' : `${pastDue} assinaturas com cobrança recusada`,
+        body: 'O cartão foi recusado no vencimento. O Asaas tenta de novo; o envio do mês sai quando a cobrança passar.',
+        href: '/assinaturas?status=past_due',
+        cta: 'Ver assinaturas',
       });
     }
 

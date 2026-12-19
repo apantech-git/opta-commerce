@@ -44,6 +44,8 @@ export const ProductSchema = new Schema(
     /** Ex.: [{ name: 'Cor', values: ['Bege', 'Preto'] }]. Vazio = produto sem variações. */
     options: { type: [OptionSchema], default: [] },
     featured: { type: Boolean, default: false },
+    /** Vendido por assinatura mensal: cobrança automática no cartão e um envio por mês (não entra na sacola). */
+    subscription: { type: Boolean, default: false },
     seo: { title: String, description: String },
   },
   { timestamps: true, collection: 'products' },

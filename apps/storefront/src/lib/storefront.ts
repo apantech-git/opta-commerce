@@ -13,6 +13,8 @@ export type StoreProduct = {
   options: { name: string; count: number }[];
   inStock: boolean;
   featured: boolean;
+  /** Assinatura mensal: o preço é por mês e o cartão leva à página do produto. */
+  subscription: boolean;
   categoryIds: string[];
   /** Só quando o produto tem uma única variação com estoque: dá para pôr na sacola direto do cartão. */
   variantId: string | null;
@@ -55,6 +57,8 @@ export type ProductDetail = {
   slug: string;
   name: string;
   description: string;
+  /** Vendido por assinatura mensal (não vai para a sacola). */
+  subscription: boolean;
   images: { url: string; alt: string }[];
   options: { name: string; values: string[] }[];
   variants: ProductVariant[];

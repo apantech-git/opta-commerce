@@ -94,6 +94,7 @@ export function ProductEdit() {
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState<ProductStatus>('draft')
   const [featured, setFeatured] = useState(false)
+  const [subscription, setSubscription] = useState(false)
   const [images, setImages] = useState<{ id: string; url: string; alt: string }[]>([])
   const [uploading, setUploading] = useState(0)
   const [imageError, setImageError] = useState('')
@@ -119,6 +120,7 @@ export function ProductEdit() {
     setDescription(p.description)
     setStatus(p.status)
     setFeatured(p.featured)
+    setSubscription(p.subscription)
     setImages(p.images)
     setCategoryIds(p.categoryIds)
     setOptions(p.options.map((o) => ({ name: o.name, values: o.values.join(', ') })))
@@ -270,6 +272,7 @@ export function ProductEdit() {
       description,
       status,
       featured,
+      subscription,
       categoryIds,
       images: images.map((i) => ({ id: i.id, alt: i.alt })),
       options: parsedOptions,
@@ -741,6 +744,31 @@ export function ProductEdit() {
                 </span>
                 Destaque na página inicial da loja
               </label>
+            </div>
+          </section>
+
+          <section className="card reveal" style={stagger(3)}>
+            <div className="card-head">
+              <h2>Forma de venda</h2>
+            </div>
+            <div className="form-stack">
+              <Segmented<'single' | 'subscription'>
+                label="Forma de venda"
+                options={[
+                  { value: 'single', label: 'Compra avulsa' },
+                  { value: 'subscription', label: 'Assinatura mensal' },
+                ]}
+                value={subscription ? 'subscription' : 'single'}
+                onChange={(v) => {
+                  setSubscription(v === 'subscription')
+                  touch()
+                }}
+              />
+              <span className="field-hint">
+                {subscription
+                  ? 'O preço da variação vira a mensalidade, com o frete somado. O cliente assina pela página do produto, paga no cartão todo mês e pode cancelar quando quiser. Cada mês pago vira um pedido para enviar.'
+                  : 'O cliente coloca na sacola e paga uma vez, no Pix ou no cartão.'}
+              </span>
             </div>
           </section>
 

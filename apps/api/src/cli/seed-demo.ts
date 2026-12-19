@@ -44,7 +44,7 @@ const rand = () => {
 const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)]!;
 const between = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
 
-const catalog: Omit<CreateProductDto, 'categoryIds' | 'images' | 'featured' | 'seo' | 'slug'>[] = [
+const catalog: Omit<CreateProductDto, 'categoryIds' | 'images' | 'featured' | 'subscription' | 'seo' | 'slug'>[] = [
   {
     name: 'Óculos de sol Gatinho Retrô',
     description: 'Armação gatinho em acetato, lentes com proteção UV400.',
@@ -140,7 +140,7 @@ try {
   let createdProducts = 0;
   for (const p of catalog) {
     if (await productModel.exists({ storeId, name: p.name })) continue;
-    await products.create(storeId, ownerId, { categoryIds: [], images: [], featured: false, ...p } as CreateProductDto);
+    await products.create(storeId, ownerId, { categoryIds: [], images: [], featured: false, subscription: false, ...p } as CreateProductDto);
     createdProducts += 1;
   }
 

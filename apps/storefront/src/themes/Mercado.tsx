@@ -99,6 +99,7 @@ export function MkCard({ p, slug }: { p: StoreProduct; slug: string }) {
         <span className="mk-price">
           {p.compareAtPriceCents && <s>{price(p.compareAtPriceCents)}</s>}
           <strong>{price(p.priceCents)}</strong>
+          {p.subscription && <span className="sp-per">/mês</span>}
         </span>
       </Link>
       <QuickAdd slug={slug} variantId={p.variantId} href={productHref(p)} inStock={p.inStock} className="mk-add" />

@@ -43,6 +43,7 @@ const fields = {
   images: z.array(z.object({ id: objectId, alt: z.string().trim().max(120).default('') })).max(12),
   options: z.array(option).max(3),
   featured: z.boolean(),
+  subscription: z.boolean(),
   seo: z.object({ title: z.string().trim().max(70), description: z.string().trim().max(160) }).partial(),
 };
 
@@ -55,6 +56,7 @@ export const createProductSchema = z.object({
   images: fields.images.default([]),
   options: fields.options.default([]),
   featured: fields.featured.default(false),
+  subscription: fields.subscription.default(false),
   seo: fields.seo.optional(),
   variants: z.array(variantInput).min(1, 'Cadastre pelo menos uma variação.').max(100),
 });

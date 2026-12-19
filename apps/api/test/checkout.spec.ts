@@ -37,6 +37,10 @@ class FakeGateway extends PaymentGateway {
   });
   chargeStatus = vi.fn(async () => this.status);
   cancelCharge = vi.fn(async () => {});
+  createSubscription = vi.fn();
+  subscriptionCharges = vi.fn();
+  subscriptionInfo = vi.fn();
+  cancelSubscription = vi.fn();
 }
 
 /** Melhor Envio falso: duas opções, preço pelo peso total. */

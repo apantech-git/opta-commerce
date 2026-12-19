@@ -68,6 +68,39 @@ export type Charge = {
  */
 export type ChargeStatus = 'pending' | 'paid' | 'expired' | 'refunded';
 
+/** Dados do cartão: vão direto para o gateway e nunca são gravados nem registrados no log. */
+export type CardInput = { holderName: string; number: string; expiryMonth: string; expiryYear: string; ccv: string };
+
+/** Assinatura mensal no cartão, criada na conta do lojista. A primeira cobrança sai na hora. */
+export type NewSubscription = {
+  customer: NewCharge['customer'];
+  /** Titular do cartão (o gateway confere com a operadora). */
+  holder: { name: string; email: string; document: string; zip: string; addressNumber: string; phone: string };
+  card: CardInput;
+  valueCents: number;
+  /** Primeira cobrança (AAAA-MM-DD); as próximas, no mesmo dia dos meses seguintes. */
+  nextDueDate: string;
+  description: string;
+  /** Volta nos avisos do gateway: `<loja>:sub:<assinatura>`. */
+  reference: string;
+  split?: { walletId: string; cents: number };
+  /** IP de quem está assinando (o gateway exige no cartão). */
+  remoteIp: string;
+};
+
+export type CreatedSubscription = { id: string; card: { brand: string; last4: string } };
+
+/** Cobrança de um mês da assinatura. `failed`: o cartão foi recusado no vencimento. */
+export type SubscriptionCharge = {
+  id: string;
+  status: ChargeStatus | 'failed';
+  dueDate: string;
+  valueCents: number;
+  paidAt: Date | null;
+};
+
+export type SubscriptionInfo = { active: boolean; nextDueDate: string | null };
+
 /** Erro do gateway com mensagem para o lojista (ex.: e-mail já usado em outra conta). */
 export class GatewayError extends Error {
   constructor(
@@ -95,4 +128,13 @@ export abstract class PaymentGateway {
   abstract chargeStatus(apiKey: string, chargeId: string): Promise<ChargeStatus>;
   /** Apaga a cobrança para ela não poder mais ser paga (pedido expirado). */
   abstract cancelCharge(apiKey: string, chargeId: string): Promise<void>;
+
+  // ---------- Assinaturas (cartão, mensal) ----------
+  /** Cria a assinatura e tenta a primeira cobrança. Não repetir em caso de erro de rede: pode ter sido criada. */
+  abstract createSubscription(apiKey: string, input: NewSubscription): Promise<CreatedSubscription>;
+  /** Cobranças já geradas da assinatura, da mais antiga para a mais nova. */
+  abstract subscriptionCharges(apiKey: string, subscriptionId: string): Promise<SubscriptionCharge[]>;
+  abstract subscriptionInfo(apiKey: string, subscriptionId: string): Promise<SubscriptionInfo>;
+  /** Encerra a assinatura: não gera mais cobranças e apaga as pendentes. */
+  abstract cancelSubscription(apiKey: string, subscriptionId: string): Promise<void>;
 }

@@ -1,7 +1,7 @@
 import { type InferSchemaType, Schema, type Types } from 'mongoose';
 import { tenantPlugin } from '../common/tenant.plugin.js';
 
-const AddressSchema = new Schema(
+export const AddressSchema = new Schema(
   {
     recipient: String,
     zip: String,
@@ -84,6 +84,8 @@ const OrderItemSchema = new Schema(
     unitPriceCents: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
     totalCents: { type: Number, required: true, min: 0 },
+    /** Mês de assinatura já cobrado sem estoque para reservar: a loja precisa repor antes de enviar. */
+    backorder: { type: Boolean, default: undefined },
   },
   { _id: false },
 );
@@ -155,6 +157,10 @@ export const OrderSchema = new Schema(
     /** Recado do cliente na compra. */
     customerNote: { type: String, default: '' },
     cancelReason: { type: String, default: '' },
+    /** Envio do mês de uma assinatura (cobrado automaticamente no cartão). */
+    subscriptionId: { type: Schema.Types.ObjectId, default: null },
+    /** Qual mês da assinatura (1 = primeiro). */
+    subscriptionCycle: { type: Number, default: null },
     /** Código da página do pedido do cliente (link sem login). */
     accessToken: { type: String, default: undefined },
     placedAt: { type: Date, required: true },

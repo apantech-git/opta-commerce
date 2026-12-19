@@ -18,6 +18,8 @@ import { CustomerDetail } from './pages/CustomerDetail.tsx'
 import { Customers } from './pages/Customers.tsx'
 import { OrderDetail } from './pages/OrderDetail.tsx'
 import { Orders } from './pages/Orders.tsx'
+import { SubscriptionDetail } from './pages/SubscriptionDetail.tsx'
+import { Subscriptions } from './pages/Subscriptions.tsx'
 import { Login } from './pages/Login.tsx'
 import { ProductEdit } from './pages/ProductEdit.tsx'
 import { Products } from './pages/Products.tsx'
@@ -84,6 +86,8 @@ export const router = createBrowserRouter([
       { path: 'estoque', element: <Stock /> },
       { path: 'pedidos', element: <Orders /> },
       { path: 'pedidos/:id', element: <OrderDetail /> },
+      { path: 'assinaturas', element: <Subscriptions /> },
+      { path: 'assinaturas/:id', element: <SubscriptionDetail /> },
       { path: 'clientes', element: <Customers /> },
       { path: 'clientes/:id', element: <CustomerDetail /> },
       { path: 'mensagens', element: <Messages /> },

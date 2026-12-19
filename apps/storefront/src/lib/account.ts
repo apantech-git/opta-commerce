@@ -43,6 +43,22 @@ export type AccountOrder = {
   token: string | null;
 };
 
+/** Assinatura mensal da cliente (Minha conta). */
+export type AccountSubscription = {
+  id: string;
+  status: 'active' | 'past_due' | 'canceled';
+  product: { name: string; variantLabel: string; image: string | null };
+  priceCents: number;
+  shippingCents: number;
+  totalCents: number;
+  card: { brand: string; last4: string };
+  shipping: { carrier: string; service: string; address: Address };
+  cyclesPaid: number;
+  nextChargeDate: string | null;
+  startedAt: string | null;
+  canceledAt: string | null;
+};
+
 /** Sessão aberta pela API (login, cadastro ou volta do Google/Facebook). */
 export type OpenedSession = { token: string; expiresAt: string; customer: Profile };
 
@@ -96,6 +112,13 @@ export async function loadAccountOrders(slug: string): Promise<AccountOrder[]> {
   if (!session) return [];
   const res = await accountApi(slug, 'orders', { session });
   return res.status === 200 ? (res.body as { items: AccountOrder[] }).items : [];
+}
+
+export async function loadAccountSubscriptions(slug: string): Promise<AccountSubscription[]> {
+  const session = await sessionToken();
+  if (!session) return [];
+  const res = await accountApi(slug, 'subscriptions', { session });
+  return res.status === 200 ? (res.body as { items: AccountSubscription[] }).items : [];
 }
 
 /** Guarda a sessão no cookie da loja (só em rotas e ações do servidor). */

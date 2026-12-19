@@ -4,6 +4,7 @@ import { formatBRL } from '@opta/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { addToCart } from '@/lib/cart';
+import { withStore } from './AuthView';
 import type { ProductDetail, ProductVariant } from '@/lib/storefront';
 
 /** Fotos do produto: a grande e as miniaturas para trocar. */
@@ -85,6 +86,7 @@ export function ProductBuy({ product, slug, whatsapp }: { product: ProductDetail
     <div className="sp-buy">
       <p className="sp-price">
         <strong>{formatBRL(priceCents)}</strong>
+        {product.subscription && <span className="sp-per">/mês</span>}
         {compare && <s>{formatBRL(compare)}</s>}
         {pct > 0 && <span className="sp-off">−{pct}%</span>}
       </p>
@@ -123,6 +125,19 @@ export function ProductBuy({ product, slug, whatsapp }: { product: ProductDetail
         <p className="sp-stock" role="status">
           Esgotado{options.length ? ' nesta opção' : ''}.
         </p>
+      ) : product.subscription ? (
+        <div className="sp-sub-box">
+          <p>
+            <strong>Assinatura mensal.</strong> Você recebe {product.name} todo mês e paga automaticamente no cartão, com o frete somado. Cancele quando
+            quiser, em Minha conta.
+          </p>
+          <Link href={withStore(`/assinar/${product.slug}?v=${variant.id}`, slug)} className="sp-btn sp-add">
+            Assinar por {formatBRL(priceCents)}/mês
+          </Link>
+          <Link href={`${withStore('/termos', slug)}#assinatura`} className="sp-sub-terms">
+            Como funciona a assinatura
+          </Link>
+        </div>
       ) : (
         <>
           <div className="sp-buy-row">

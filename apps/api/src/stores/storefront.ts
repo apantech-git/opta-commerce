@@ -38,7 +38,7 @@ export const cartSchema = z.object({
 export type CartDto = z.infer<typeof cartSchema>;
 
 type VariantLite = Pick<Variant, 'priceCents' | 'compareAtPriceCents' | 'stock' | 'reserved'> & { _id: Types.ObjectId };
-type ProductLite = Pick<Product, 'name' | 'slug' | 'images' | 'options' | 'categoryIds' | 'featured'> & { _id: Types.ObjectId };
+type ProductLite = Pick<Product, 'name' | 'slug' | 'images' | 'options' | 'categoryIds' | 'featured' | 'subscription'> & { _id: Types.ObjectId };
 
 const available = (v: { stock: number; reserved?: number | null }) => Math.max(0, v.stock - (v.reserved ?? 0));
 const optionsOf = (v: { options?: unknown }) =>
@@ -131,8 +131,10 @@ export class StorefrontService {
       options: p.options.map((o) => ({ name: o.name ?? '', count: o.values?.length ?? 0 })),
       inStock: vs.some((v) => available(v) > 0),
       featured: !!p.featured,
+      /** Assinatura: o cartão leva à página do produto (não vai para a sacola). */
+      subscription: !!p.subscription,
       categoryIds: p.categoryIds.map(String),
-      variantId: single,
+      variantId: p.subscription ? null : single,
     };
   }
 
@@ -156,7 +158,7 @@ export class StorefrontService {
       .find({ storeId, status: 'active' })
       .sort({ featured: -1, createdAt: -1 })
       .limit(PAGE_SIZE)
-      .select('name slug images options categoryIds featured')
+      .select('name slug images options categoryIds featured subscription')
       .lean();
     return { ...shell, products: await this.cards(storeId, products) };
   }
@@ -204,7 +206,7 @@ export class StorefrontService {
           items: [
             { $skip: (q.page - 1) * PAGE_SIZE },
             { $limit: PAGE_SIZE },
-            { $project: { name: 1, slug: 1, images: 1, options: 1, categoryIds: 1, featured: 1 } },
+            { $project: { name: 1, slug: 1, images: 1, options: 1, categoryIds: 1, featured: 1, subscription: 1 } },
           ],
           total: [{ $count: 'n' }],
         },
@@ -236,7 +238,7 @@ export class StorefrontService {
       .find({ storeId, status: 'active', _id: { $ne: p._id }, ...(p.categoryIds.length ? { categoryIds: { $in: p.categoryIds } } : {}) })
       .sort({ featured: -1, createdAt: -1 })
       .limit(4)
-      .select('name slug images options categoryIds featured')
+      .select('name slug images options categoryIds featured subscription')
       .lean();
     const catIds = new Set(p.categoryIds.map(String));
 
@@ -247,6 +249,7 @@ export class StorefrontService {
         slug: p.slug,
         name: p.name,
         description: p.description ?? '',
+        subscription: !!p.subscription,
         images: p.images.map((i) => ({ url: this.uploads.url(i.key), alt: i.alt || p.name })),
         options: p.options.map((o) => ({ name: o.name ?? '', values: o.values ?? [] })),
         variants: vs.map((v) => ({
@@ -275,9 +278,10 @@ export class StorefrontService {
     const vs = await this.variants.find({ storeId, _id: { $in: ids.map((id) => oid(id)) }, active: { $ne: false } }).lean();
     const ps = await this.products
       .find({ storeId, _id: { $in: vs.map((v) => v.productId) }, status: 'active' })
-      .select('name slug images options')
+      .select('name slug images options subscription')
       .lean();
-    const productOf = new Map(ps.map((p) => [String(p._id), p]));
+    // Assinatura não vai para a sacola: a linha volta como "saiu da loja".
+    const productOf = new Map(ps.filter((p) => !p.subscription).map((p) => [String(p._id), p]));
     const variantOf = new Map(vs.map((v) => [String(v._id), v]));
 
     const seen = new Set<string>();

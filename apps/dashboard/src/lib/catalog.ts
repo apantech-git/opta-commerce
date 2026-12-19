@@ -19,6 +19,8 @@ export type ProductRow = {
   slug: string
   status: ProductStatus
   featured: boolean
+  /** Vendido por assinatura mensal (cobrança automática no cartão, um envio por mês). */
+  subscription: boolean
   cover: string | null
   priceRange: { minCents: number; maxCents: number }
   stockTotal: number
@@ -51,6 +53,8 @@ export type Product = {
   description: string
   status: ProductStatus
   featured: boolean
+  /** Vendido por assinatura mensal (cobrança automática no cartão, um envio por mês). */
+  subscription: boolean
   categoryIds: string[]
   images: { id: string; url: string; alt: string }[]
   options: ProductOption[]
@@ -77,6 +81,8 @@ export type ProductPayload = {
   description: string
   status: ProductStatus
   featured: boolean
+  /** Vendido por assinatura mensal (cobrança automática no cartão, um envio por mês). */
+  subscription: boolean
   categoryIds: string[]
   images: { id: string; alt: string }[]
   options: ProductOption[]

@@ -143,10 +143,17 @@ export function toOrderRow(o: Order, url: (key: string) => string) {
     payment: { method: o.payment.method, installments: o.payment.installments },
     city: o.shipping.address ? `${o.shipping.address.city}/${o.shipping.address.state}` : '',
     totalCents: o.totalCents,
+    /** Envio do mês de uma assinatura (null em compra avulsa). */
+    subscription: o.subscriptionId ? { id: String(o.subscriptionId), cycle: o.subscriptionCycle ?? 1 } : null,
   };
 }
 
 type Opts = { at?: Date; userId?: string | null };
+/**
+ * Envio do mês de uma assinatura: já foi cobrado, então o pedido nasce mesmo
+ * sem estoque (o item fica marcado para a loja repor antes de enviar).
+ */
+type CreateOpts = Opts & { subscription?: { id: string; cycle: number; unitPriceCents: number } };
 
 @Injectable()
 export class OrdersService {
@@ -168,7 +175,7 @@ export class OrdersService {
    * além do disponível), numera o pedido e cria ou atualiza o cliente, tudo
    * numa transação. Sem estoque para um item, nada é gravado.
    */
-  async create(storeId: string, raw: CreateOrderInput, opts: Opts = {}) {
+  async create(storeId: string, raw: CreateOrderInput, opts: CreateOpts = {}) {
     const input: CreateOrderDto = createOrderSchema.parse(raw);
     const at = opts.at ?? new Date();
 
@@ -179,12 +186,13 @@ export class OrdersService {
     let orderId = '';
     await this.connection.transaction(async (session) => {
       const variants = await this.variants
-        .find({ storeId, _id: { $in: [...wanted.keys()] }, active: true })
+        // Assinatura: o mês já foi cobrado, então vale mesmo se a loja tirou o produto de venda.
+        .find({ storeId, _id: { $in: [...wanted.keys()] }, ...(!opts.subscription && { active: true }) })
         .session(session)
         .lean();
       const byId = new Map(variants.map((v) => [String(v._id), v as Variant]));
       const products = await this.products
-        .find({ storeId, _id: { $in: variants.map((v) => v.productId) }, status: 'active' })
+        .find({ storeId, _id: { $in: variants.map((v) => v.productId) }, ...(!opts.subscription && { status: 'active' }) })
         .session(session)
         .lean();
       const productById = new Map(products.map((p) => [String(p._id), p as Product]));
@@ -199,7 +207,8 @@ export class OrdersService {
           { $inc: { reserved: quantity } },
           { session },
         );
-        if (reserved.modifiedCount !== 1) {
+        const backorder = reserved.modifiedCount !== 1 && !!opts.subscription;
+        if (reserved.modifiedCount !== 1 && !backorder) {
           const label = variantLabel(v);
           throw conflict('INSUFFICIENT_STOCK', `Sem estoque suficiente de ${p.name}${label ? ` (${label})` : ''}.`, {
             items: variantId,
@@ -212,9 +221,11 @@ export class OrdersService {
           variantLabel: variantLabel(v),
           sku: v.sku ?? null,
           imageKey: p.images?.[0]?.key ?? null,
-          unitPriceCents: v.priceCents,
+          // Assinatura: o preço combinado na adesão, mesmo que a loja mude o preço depois.
+          unitPriceCents: opts.subscription?.unitPriceCents ?? v.priceCents,
           quantity,
-          totalCents: v.priceCents * quantity,
+          totalCents: (opts.subscription?.unitPriceCents ?? v.priceCents) * quantity,
+          ...(backorder && { backorder: true }),
         });
       }
 
@@ -280,6 +291,7 @@ export class OrdersService {
             payment: { method: input.payment.method, installments: input.payment.installments },
             shipping: { address: input.address, ...input.shipping },
             customerNote: input.customerNote,
+            ...(opts.subscription && { subscriptionId: oid(opts.subscription.id), subscriptionCycle: opts.subscription.cycle }),
             placedAt: at,
             events: [{ status: 'pending', at, userId: null, note: '' }],
           },
@@ -311,6 +323,7 @@ export class OrdersService {
       if (!order) await this.refuse(storeId, orderId, 'paid', session);
 
       for (const item of order!.items) {
+        if (item.backorder) continue;
         const v = await this.variants
           .findOneAndUpdate(
             { storeId, _id: item.variantId, reserved: { $gte: item.quantity }, stock: { $gte: item.quantity } },
@@ -369,6 +382,7 @@ export class OrdersService {
       if (from === 'pending') {
         // Não pagou: só libera a reserva.
         for (const item of order.items) {
+          if (item.backorder) continue;
           await this.variants.updateOne(
             { storeId, _id: item.variantId, reserved: { $gte: item.quantity } },
             { $inc: { reserved: -item.quantity } },
@@ -379,6 +393,7 @@ export class OrdersService {
       }
       // Já pago e ainda não enviado: a mercadoria volta para o estoque e sai dos números do cliente.
       for (const item of order.items) {
+        if (item.backorder) continue;
         const v = await this.variants
           .findOneAndUpdate(
             { storeId, _id: item.variantId },
@@ -450,6 +465,7 @@ export class OrdersService {
         unitPriceCents: i.unitPriceCents,
         quantity: i.quantity,
         totalCents: i.totalCents,
+        backorder: !!i.backorder,
       })),
       subtotalCents: o.subtotalCents,
       shippingCents: o.shippingCents,

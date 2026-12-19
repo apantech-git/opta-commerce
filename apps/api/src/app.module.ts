@@ -37,6 +37,7 @@ import { PaymentGateway } from './payments/payment-gateway.js';
 import { PaymentsController, PaymentsService } from './payments/payments.js';
 import { AsaasWebhookController } from './payments/webhook.js';
 import { CheckoutController, CheckoutService } from './checkout/checkout.js';
+import { StorefrontSubscriptionsController, SubscriptionsController, SubscriptionsService } from './subscriptions/subscriptions.js';
 import { MelhorEnvioShipping, ShippingProvider } from './shipping/shipping.js';
 import { NotificationsController, NotificationsService } from './notifications/notifications.js';
 import { HealthController } from './health/health.controller.js';
@@ -151,6 +152,8 @@ function uploadsRoot(dir: string) {
     PaymentsController,
     AsaasWebhookController,
     CheckoutController,
+    SubscriptionsController,
+    StorefrontSubscriptionsController,
     StorefrontAccountController,
     CustomerAuthController,
     NotificationsController,
@@ -180,6 +183,7 @@ function uploadsRoot(dir: string) {
     UploadsService,
     PaymentsService,
     CheckoutService,
+    SubscriptionsService,
     AccountsService,
     NotificationsService,
     AdminService,

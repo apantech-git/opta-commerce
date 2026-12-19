@@ -131,6 +131,24 @@ export function OrderDetail() {
         </div>
       )}
 
+      {order.subscription && (
+        <div className="notice reveal" style={stagger(1)}>
+          <Icon name="repeat" size={18} />
+          <span>
+            Envio do mês {order.subscription.cycle} de uma assinatura, já cobrado no cartão.{' '}
+            <Link viewTransition to={`/assinaturas/${order.subscription.id}`} className="link">
+              Ver assinatura
+            </Link>
+          </span>
+        </div>
+      )}
+      {order.items.some((i) => i.backorder) && (
+        <div className="notice reveal" style={stagger(1)}>
+          <Icon name="alert" size={18} />
+          Este mês foi cobrado sem estoque para reservar. Reponha o produto antes de enviar.
+        </div>
+      )}
+
       <div className="edit-grid">
         <div>
           <section className="card reveal" style={stagger(1)}>

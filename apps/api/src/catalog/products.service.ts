@@ -101,6 +101,7 @@ export class ProductsService {
         slug: p.slug,
         status: p.status,
         featured: p.featured,
+        subscription: !!p.subscription,
         cover: p.images[0] ? this.uploads.url(p.images[0].key) : null,
         priceRange: { minCents: p.minPrice ?? 0, maxCents: p.maxPrice ?? 0 },
         stockTotal: p.stockTotal,
@@ -146,6 +147,7 @@ export class ProductsService {
               images,
               options: dto.options,
               featured: dto.featured,
+              subscription: dto.subscription,
               seo: dto.seo,
             },
           ],
@@ -174,7 +176,7 @@ export class ProductsService {
     if (dto.categoryIds) await this.categories.assertAll(storeId, dto.categoryIds);
 
     const set: Record<string, unknown> = {};
-    for (const key of ['name', 'description', 'status', 'featured', 'seo', 'options'] as const) {
+    for (const key of ['name', 'description', 'status', 'featured', 'subscription', 'seo', 'options'] as const) {
       if (dto[key] !== undefined) set[key] = dto[key];
     }
     if (dto.categoryIds) set.categoryIds = dto.categoryIds.map(oid);
@@ -334,6 +336,7 @@ export class ProductsService {
       description: p.description,
       status: p.status,
       featured: p.featured,
+      subscription: !!p.subscription,
       categoryIds: p.categoryIds.map(String),
       images: p.images.map((img) => ({ id: String(img.imageId), url: this.uploads.url(img.key), alt: img.alt })),
       options: p.options,

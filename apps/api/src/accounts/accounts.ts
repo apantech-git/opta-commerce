@@ -26,6 +26,7 @@ import { apiError, conflict, isDuplicateKey, notFound } from '../common/errors.j
 import type { Env } from '../config/env.js';
 import { CUSTOMER_MODEL, type Customer, ORDER_MODEL, type Order } from '../orders/orders.schemas.js';
 import { STORE_MODEL, type Store } from '../stores/store.schema.js';
+import { SUBSCRIPTION_MODEL, type Subscription } from '../subscriptions/subscription.schema.js';
 import {
   CUSTOMER_SESSION_MODEL,
   CUSTOMER_TICKET_MODEL,
@@ -37,7 +38,7 @@ import {
 import { SocialLogin } from './social.js';
 
 /** Versão dos termos de uso e da política de privacidade das lojas (muda quando o texto muda). */
-export const TERMS_VERSION = '2026-12-17';
+export const TERMS_VERSION = '2026-12-18';
 export const SESSION_DAYS = 30;
 const TICKET_MINUTES = 10;
 /** Cabeçalho com o código da sessão do cliente (a loja lê do cookie dela e repassa). */
@@ -127,6 +128,7 @@ export class AccountsService {
     @InjectModel(ORDER_MODEL) private readonly orders: Model<Order>,
     @InjectModel(CUSTOMER_SESSION_MODEL) private readonly sessions: Model<CustomerSession>,
     @InjectModel(CUSTOMER_TICKET_MODEL) private readonly tickets: Model<CustomerTicket>,
+    @InjectModel(SUBSCRIPTION_MODEL) private readonly subscriptions: Model<Subscription>,
     private readonly hasher: PasswordHasher,
     private readonly social: SocialLogin,
     private readonly config: ConfigService<Env, true>,
@@ -287,6 +289,11 @@ export class AccountsService {
    */
   async deleteAccount(slug: string, token: string | undefined) {
     const { storeId, customer } = await this.session(slug, token);
+    // Assinatura ativa continuaria cobrando sem a cliente conseguir entrar para cancelar.
+    const subscribed = await this.subscriptions.exists({ storeId, customerId: customer._id, status: { $in: ['pending', 'active', 'past_due'] } });
+    if (subscribed) {
+      throw apiError(HttpStatus.CONFLICT, 'ACTIVE_SUBSCRIPTION', 'Cancele suas assinaturas em Minha conta antes de excluir a conta.');
+    }
     const hasOrders = await this.orders.exists({ storeId, customerId: customer._id });
     if (hasOrders) {
       await this.customers.updateOne(

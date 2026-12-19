@@ -72,6 +72,7 @@ export function ImCard({ p }: { p: StoreProduct }) {
         <span className="im-price">
           {p.compareAtPriceCents && <s>{price(p.compareAtPriceCents)}</s>}
           {price(p.priceCents)}
+          {p.subscription && <span className="sp-per">/mês</span>}
         </span>
         <small>{variantsLabel(p)}</small>
       </span>

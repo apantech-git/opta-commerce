@@ -19,6 +19,7 @@ import { PARTNER_MODEL, PARTNER_PAYOUT_MODEL, PartnerPayoutSchema, PartnerSchema
 import { CUSTOMER_MODEL, CustomerSchema, ORDER_MODEL, OrderSchema } from '../orders/orders.schemas.js';
 import { MEMBERSHIP_MODEL, MembershipSchema } from '../stores/membership.schema.js';
 import { STORE_MODEL, StoreSchema } from '../stores/store.schema.js';
+import { SUBSCRIPTION_MODEL, SubscriptionSchema } from '../subscriptions/subscription.schema.js';
 import { USER_MODEL, UserSchema } from '../users/user.schema.js';
 
 const models = MongooseModule.forFeature([
@@ -39,6 +40,7 @@ const models = MongooseModule.forFeature([
   { name: PARTNER_PAYOUT_MODEL, schema: PartnerPayoutSchema },
   { name: CONVERSATION_MODEL, schema: ConversationSchema },
   { name: CHAT_MESSAGE_MODEL, schema: ChatMessageSchema },
+  { name: SUBSCRIPTION_MODEL, schema: SubscriptionSchema },
 ]);
 
 /** Todos os modelos do Mongoose, disponíveis para qualquer módulo. */

@@ -76,6 +76,7 @@ export function EdCard({ p }: { p: StoreProduct }) {
         <span className="ed-price">
           {p.compareAtPriceCents && <s>{price(p.compareAtPriceCents)}</s>}
           {price(p.priceCents)}
+          {p.subscription && <span className="sp-per">/mês</span>}
         </span>
       </span>
       <small>{p.inStock ? variantsLabel(p) : 'Esgotado'}</small>

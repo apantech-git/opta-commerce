@@ -4645,3 +4645,107 @@ html[data-intro='seen'] .intro:not(.intro-preview) {
     max-width: 92%;
   }
 }
+
+/* ---------- Assinatura mensal ---------- */
+
+/* "/mês" ao lado do preço (cartões e página do produto). */
+.sp-per {
+  font-size: 0.78em;
+  font-weight: 500;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.sp-price .sp-per {
+  margin-left: -6px;
+  font-size: 15px;
+}
+
+/* Caixa do produto de assinatura: o que é, o botão e a regra. */
+.sp-sub-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--c-text) 16%, transparent);
+  border-radius: min(var(--r-ui), 14px);
+}
+
+.sp-sub-box p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.theme .sp-sub-terms {
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: color-mix(in srgb, var(--c-text) 72%, transparent);
+}
+
+.sp-card-note {
+  display: block;
+  margin: 0 0 4px;
+}
+
+/* Regras no resumo e o aceite da cobrança automática. */
+.sp-sub-rules {
+  margin: 16px 0 0;
+  padding: 0 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--c-text) 72%, transparent);
+}
+
+.sp-sub-rules li + li {
+  margin-top: 4px;
+}
+
+.sp-check.sp-sub-accept {
+  align-items: flex-start;
+  line-height: 1.45;
+}
+
+.sp-check.sp-sub-accept input {
+  margin-top: 2px;
+}
+
+.sp-check.sp-sub-accept[data-invalid] {
+  color: #a3261b;
+}
+
+.theme .sp-sub-accept a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Minha conta: coluna principal com assinaturas e pedidos. */
+.sp-account-main {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.sp-account-subs {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid color-mix(in srgb, var(--c-text) 14%, transparent);
+}
+
+.sp-account-subs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 14%, transparent);
+}
+
+@media (max-width: 860px) {
+  .sp-account-subs li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

@@ -12,15 +12,15 @@ import { Field } from './Field';
 type Priced = Extract<CartLine, { totalCents: number }>;
 type Method = 'pix' | 'card';
 
-const digits = (v: string) => v.replace(/\D/g, '');
-const maskZip = (v: string) => digits(v).slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2');
-const maskCpf = (v: string) =>
+export const digits = (v: string) => v.replace(/\D/g, '');
+export const maskZip = (v: string) => digits(v).slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2');
+export const maskCpf = (v: string) =>
   digits(v)
     .slice(0, 11)
     .replace(/^(\d{3})(\d)/, '$1.$2')
     .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
     .replace(/\.(\d{3})(\d)/, '.$1-$2');
-const maskPhone = (v: string) => {
+export const maskPhone = (v: string) => {
   const d = digits(v).slice(0, 11);
   if (d.length <= 2) return d.length ? `(${d}` : '';
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
@@ -28,7 +28,7 @@ const maskPhone = (v: string) => {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 };
 
-const days = (n: number) => (n === 1 ? '1 dia útil' : `${n} dias úteis`);
+export const days = (n: number) => (n === 1 ? '1 dia útil' : `${n} dias úteis`);
 
 /** Mantém o `?loja=` do desenvolvimento nos links e chamadas (em produção a loja vem do endereço). */
 function withStore(path: string, slug: string) {

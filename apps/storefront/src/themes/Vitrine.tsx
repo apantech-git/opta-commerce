@@ -64,6 +64,7 @@ export function VtCard({ p }: { p: StoreProduct }) {
         <small>{p.inStock ? variantsLabel(p) || 'Disponível' : 'Esgotado'}</small>
         <span className="vt-price">
           {price(p.priceCents)}
+          {p.subscription && <span className="sp-per">/mês</span>}
           {p.compareAtPriceCents && <s>{price(p.compareAtPriceCents)}</s>}
         </span>
       </span>

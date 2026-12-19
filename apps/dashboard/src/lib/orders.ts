@@ -52,6 +52,8 @@ export type OrderRow = {
   payment: { method: PaymentMethod; installments: number }
   city: string
   totalCents: number
+  /** Envio do mês de uma assinatura (null em compra avulsa). */
+  subscription: { id: string; cycle: number } | null
 }
 
 export type OrderEvent = {
@@ -73,6 +75,8 @@ export type Order = Omit<OrderRow, 'customer' | 'payment'> & {
     unitPriceCents: number
     quantity: number
     totalCents: number
+    /** Mês de assinatura cobrado sem estoque: repor antes de enviar. */
+    backorder: boolean
   }[]
   subtotalCents: number
   shippingCents: number

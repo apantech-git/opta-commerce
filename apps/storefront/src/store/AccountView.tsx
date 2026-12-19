@@ -3,7 +3,7 @@
 import { formatBRL } from '@opta/shared';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import type { AccountOrder, Profile } from '@/lib/account';
+import type { AccountOrder, AccountSubscription, Profile } from '@/lib/account';
 import { withStore } from './AuthView';
 
 const STATUS: Record<AccountOrder['status'], { label: string; tone: 'wait' | 'ok' | 'off' }> = {
@@ -22,8 +22,58 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '
 const maskPhone = (d: string) =>
   d.length === 11 ? d.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3') : d.length === 10 ? d.replace(/^(\d{2})(\d{4})(\d{4})$/, '($1) $2-$3') : d;
 
-/** Minha conta: dados guardados, pedidos feitos com a conta, sair e excluir (LGPD). */
-export function AccountView({ slug, account, orders, chats }: { slug: string; account: Profile; orders: AccountOrder[]; chats: { total: number; unread: number } }) {
+const SUB_STATUS: Record<AccountSubscription['status'], { label: string; tone: 'wait' | 'ok' | 'off' }> = {
+  active: { label: 'Ativa', tone: 'ok' },
+  past_due: { label: 'Cartão recusado', tone: 'wait' },
+  canceled: { label: 'Cancelada', tone: 'off' },
+};
+
+/** "18/01/2027" a partir de AAAA-MM-DD. */
+const day = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
+
+/** Minha conta: dados guardados, assinaturas, pedidos feitos com a conta, sair e excluir (LGPD). */
+export function AccountView({
+  slug,
+  account,
+  orders,
+  subscriptions: initialSubs,
+  chats,
+}: {
+  slug: string;
+  account: Profile;
+  orders: AccountOrder[];
+  subscriptions: AccountSubscription[];
+  chats: { total: number; unread: number };
+}) {
+  const [subs, setSubs] = useState(initialSubs);
+  const [canceling, setCanceling] = useState<AccountSubscription | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+  const cancelDialog = useRef<HTMLDialogElement>(null);
+  const activeSubs = subs.filter((x) => x.status !== 'canceled').length;
+
+  function askCancel(sub: AccountSubscription) {
+    setCanceling(sub);
+    setCancelError('');
+    cancelDialog.current?.showModal();
+  }
+
+  async function confirmCancel() {
+    if (!canceling) return;
+    setCancelBusy(true);
+    setCancelError('');
+    try {
+      const res = await fetch(withStore(`/api/assinaturas/${canceling.id}/cancelar`, slug), { method: 'POST' });
+      const body = (await res.json().catch(() => null)) as (AccountSubscription & { message?: string }) | null;
+      if (!res.ok || !body?.id) throw new Error(body?.message ?? 'Não foi possível cancelar agora. Tente de novo ou fale com a loja.');
+      setSubs((list) => list.map((x) => (x.id === body.id ? body : x)));
+      cancelDialog.current?.close();
+    } catch (err) {
+      setCancelError((err as Error).message);
+    } finally {
+      setCancelBusy(false);
+    }
+  }
   const [busy, setBusy] = useState<'' | 'out' | 'delete'>('');
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -59,6 +109,43 @@ export function AccountView({ slug, account, orders, chats }: { slug: string; ac
       )}
 
       <div className="sp-account-grid">
+        <div className="sp-account-main">
+        {subs.length > 0 && (
+          <section className="sp-account-block" aria-labelledby="acc-subs">
+            <h2 id="acc-subs">Suas assinaturas</h2>
+            <ul className="sp-account-subs">
+              {subs.map((x) => (
+                <li key={x.id}>
+                  <span className="sp-account-order-main">
+                    <strong>{x.product.name}</strong>
+                    <span>
+                      {formatBRL(x.totalCents)} por mês
+                      {x.product.variantLabel ? `, ${x.product.variantLabel}` : ''}
+                      {x.card.last4 ? `, cartão final ${x.card.last4}` : ''}
+                    </span>
+                    <span>
+                      {x.status === 'canceled'
+                        ? `Cancelada${x.canceledAt ? ` em ${date(x.canceledAt)}` : ''}. ${x.cyclesPaid} ${x.cyclesPaid === 1 ? 'mês pago' : 'meses pagos'}.`
+                        : x.status === 'past_due'
+                          ? 'A última cobrança foi recusada. O cartão será cobrado de novo nos próximos dias.'
+                          : x.nextChargeDate
+                            ? `Próxima cobrança em ${day(x.nextChargeDate)}. ${x.cyclesPaid} ${x.cyclesPaid === 1 ? 'mês pago' : 'meses pagos'}.`
+                            : `${x.cyclesPaid} ${x.cyclesPaid === 1 ? 'mês pago' : 'meses pagos'}.`}
+                    </span>
+                  </span>
+                  <span className={`sp-account-status is-${SUB_STATUS[x.status].tone}`}>{SUB_STATUS[x.status].label}</span>
+                  {x.status !== 'canceled' && (
+                    <button type="button" className="sp-link-btn sp-account-open" onClick={() => askCancel(x)}>
+                      Cancelar assinatura
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="sp-field-hint">Cada mês pago aparece como um pedido em Seus pedidos, com o andamento do envio.</p>
+          </section>
+        )}
+
         <section className="sp-account-block" aria-labelledby="acc-orders">
           <h2 id="acc-orders">Seus pedidos</h2>
           {orders.length ? (
@@ -90,6 +177,7 @@ export function AccountView({ slug, account, orders, chats }: { slug: string; ac
             </div>
           )}
         </section>
+        </div>
 
         <aside className="sp-account-block sp-account-data" aria-labelledby="acc-data">
           <Link href={withStore('/mensagens', slug)} className="sp-account-chat" data-unread={chats.unread > 0 || undefined}>
@@ -153,12 +241,34 @@ export function AccountView({ slug, account, orders, chats }: { slug: string; ac
           Você deixa de entrar nesta loja com {account.email} e seus dados de login são apagados. Os pedidos já feitos continuam com a loja,
           que precisa guardá-los por obrigação fiscal.
         </p>
+        {activeSubs > 0 && <p className="sp-form-error">Antes, cancele suas assinaturas ativas, para que nenhuma cobrança continue.</p>}
         <div className="sp-dialog-actions">
           <button type="button" className="sp-link-btn" onClick={() => dialog.current?.close()}>
             Manter a conta
           </button>
-          <button type="button" className="sp-btn sp-btn-danger" onClick={() => post('/api/conta/excluir', 'delete')} disabled={!!busy}>
+          <button type="button" className="sp-btn sp-btn-danger" onClick={() => post('/api/conta/excluir', 'delete')} disabled={!!busy || activeSubs > 0}>
             {busy === 'delete' ? 'Excluindo…' : 'Excluir conta'}
+          </button>
+        </div>
+      </dialog>
+
+      <dialog ref={cancelDialog} className="sp-dialog" aria-labelledby="sub-cancel-title" onClose={() => setCanceling(null)}>
+        <h2 id="sub-cancel-title">Cancelar a assinatura?</h2>
+        <p>
+          {canceling ? `${canceling.product.name}: ` : ''}o cancelamento vale agora e nenhuma nova mensalidade será cobrada. Se você já pagou este mês, o envio
+          dele continua normalmente.
+        </p>
+        {cancelError && (
+          <p className="sp-form-error" role="alert">
+            {cancelError}
+          </p>
+        )}
+        <div className="sp-dialog-actions">
+          <button type="button" className="sp-link-btn" onClick={() => cancelDialog.current?.close()}>
+            Manter a assinatura
+          </button>
+          <button type="button" className="sp-btn sp-btn-danger" onClick={confirmCancel} disabled={cancelBusy}>
+            {cancelBusy ? 'Cancelando…' : 'Cancelar assinatura'}
           </button>
         </div>
       </dialog>

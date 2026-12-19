@@ -165,9 +165,13 @@ export function Products() {
                       <strong>{p.name}</strong>
                       <small>
                         {p.variantsCount} {p.variantsCount === 1 ? 'variação' : 'variações'}
+                        {p.subscription && ' · assinatura mensal'}
                       </small>
                       <span className="product-foot">
-                        <span className="num product-price">{p.variantsCount ? price(p.priceRange) : '—'}</span>
+                        <span className="num product-price">
+                          {p.variantsCount ? price(p.priceRange) : '—'}
+                          {p.subscription && p.variantsCount > 0 && <small className="muted">/mês</small>}
+                        </span>
                         <span className="num muted">{p.stockTotal} em estoque</span>
                       </span>
                     </span>

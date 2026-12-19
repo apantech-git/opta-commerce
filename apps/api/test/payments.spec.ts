@@ -29,6 +29,10 @@ class FakeGateway extends PaymentGateway {
   createCharge = vi.fn();
   chargeStatus = vi.fn();
   cancelCharge = vi.fn();
+  createSubscription = vi.fn();
+  subscriptionCharges = vi.fn();
+  subscriptionInfo = vi.fn();
+  cancelSubscription = vi.fn();
 }
 
 const storeData = {

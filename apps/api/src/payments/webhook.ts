@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
 import { CheckoutService } from '../checkout/checkout.js';
 import type { Env } from '../config/env.js';
+import { SubscriptionsService } from '../subscriptions/subscriptions.js';
 import { PaymentsService } from './payments.js';
 
 const webhookSchema = z
@@ -13,7 +14,8 @@ const webhookSchema = z
     event: z.string(),
     account: z.object({ id: z.string() }).partial().optional(),
     accountStatus: z.record(z.string(), z.unknown()).optional(),
-    payment: z.object({ id: z.string(), externalReference: z.string().nullish() }).loose().optional(),
+    payment: z.object({ id: z.string(), externalReference: z.string().nullish(), subscription: z.string().nullish() }).loose().optional(),
+    subscription: z.object({ id: z.string(), externalReference: z.string().nullish() }).loose().optional(),
   })
   .loose();
 
@@ -31,6 +33,7 @@ export class AsaasWebhookController {
   constructor(
     private readonly payments: PaymentsService,
     private readonly checkout: CheckoutService,
+    private readonly subscriptions: SubscriptionsService,
     config: ConfigService<Env, true>,
   ) {
     this.token = Buffer.from(config.get('ASAAS_WEBHOOK_TOKEN', { infer: true }));
@@ -45,6 +48,11 @@ export class AsaasWebhookController {
     }
     if (body.event.startsWith('ACCOUNT_STATUS_') && body.account?.id && body.accountStatus) {
       await this.payments.onAccountStatus(body.account.id, body.accountStatus);
+    } else if (body.event.startsWith('PAYMENT_') && (body.payment?.subscription || body.payment?.externalReference?.includes(':sub:'))) {
+      // Cobrança de um mês da assinatura.
+      await this.subscriptions.onGatewayEvent(body.payment.externalReference, body.payment.subscription);
+    } else if (body.event.startsWith('SUBSCRIPTION_') && body.subscription) {
+      await this.subscriptions.onGatewayEvent(body.subscription.externalReference, body.subscription.id);
     } else if (body.event.startsWith('PAYMENT_') && body.payment?.externalReference) {
       await this.checkout.onChargeEvent(body.payment.externalReference, body.payment.id);
     } else {

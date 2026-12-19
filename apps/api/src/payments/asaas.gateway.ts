@@ -8,10 +8,14 @@ import {
   type Charge,
   type ChargeStatus,
   type CreatedAccount,
+  type CreatedSubscription,
   GatewayError,
   type NewAccount,
   type NewCharge,
+  type NewSubscription,
   PaymentGateway,
+  type SubscriptionCharge,
+  type SubscriptionInfo,
 } from './payment-gateway.js';
 
 /** Eventos que as subcontas avisam: aprovação da conta e pagamentos. */
@@ -28,9 +32,32 @@ const WEBHOOK_EVENTS = [
   'PAYMENT_REFUNDED',
   'PAYMENT_PARTIALLY_REFUNDED',
   'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED',
+  'SUBSCRIPTION_INACTIVATED',
+  'SUBSCRIPTION_DELETED',
   'PAYMENT_REPROVED_BY_RISK_ANALYSIS',
   'PAYMENT_CHARGEBACK_REQUESTED',
 ];
+
+/** Situação de uma cobrança da assinatura no cartão. Vencida sem pagamento: o cartão foi recusado. */
+function subscriptionChargeStatus(status: string | undefined): SubscriptionCharge['status'] {
+  switch (status) {
+    case 'RECEIVED':
+    case 'CONFIRMED':
+    case 'RECEIVED_IN_CASH':
+      return 'paid';
+    case 'OVERDUE':
+      return 'failed';
+    case 'REFUNDED':
+    case 'REFUND_REQUESTED':
+    case 'REFUND_IN_PROGRESS':
+    case 'CHARGEBACK_REQUESTED':
+    case 'CHARGEBACK_DISPUTE':
+    case 'AWAITING_CHARGEBACK_REVERSAL':
+      return 'refunded';
+    default:
+      return 'pending';
+  }
+}
 
 /** Centavos para reais com duas casas (o Asaas recebe valores em reais). */
 const toReais = (cents: number) => Number((cents / 100).toFixed(2));
@@ -180,6 +207,82 @@ export class AsaasGateway extends PaymentGateway {
     }
   }
 
+  async createSubscription(apiKey: string, input: NewSubscription): Promise<CreatedSubscription> {
+    const customer = await this.customerId(apiKey, input.customer);
+    const split = input.split && input.split.cents > 0 ? [{ walletId: input.split.walletId, fixedValue: toReais(input.split.cents) }] : undefined;
+    const sub = await this.call<{ id: string; creditCard?: { creditCardNumber?: string; creditCardBrand?: string } }>(
+      apiKey,
+      'POST',
+      '/subscriptions',
+      {
+        customer,
+        billingType: 'CREDIT_CARD',
+        cycle: 'MONTHLY',
+        value: toReais(input.valueCents),
+        nextDueDate: input.nextDueDate,
+        description: input.description,
+        externalReference: input.reference,
+        split,
+        creditCard: {
+          holderName: input.card.holderName,
+          number: input.card.number,
+          expiryMonth: input.card.expiryMonth,
+          expiryYear: input.card.expiryYear,
+          ccv: input.card.ccv,
+        },
+        creditCardHolderInfo: {
+          name: input.holder.name,
+          email: input.holder.email,
+          cpfCnpj: input.holder.document,
+          postalCode: input.holder.zip,
+          addressNumber: input.holder.addressNumber,
+          mobilePhone: input.holder.phone,
+        },
+        remoteIp: input.remoteIp,
+      },
+      // O Asaas pede ao menos 60 s na criação (e nada de repetir sozinho: pode duplicar).
+      60_000,
+    );
+    return {
+      id: sub.id,
+      card: { brand: sub.creditCard?.creditCardBrand ?? '', last4: sub.creditCard?.creditCardNumber?.slice(-4) ?? input.card.number.slice(-4) },
+    };
+  }
+
+  async subscriptionCharges(apiKey: string, subscriptionId: string): Promise<SubscriptionCharge[]> {
+    const res = await this.call<{ data?: { id: string; status?: string; deleted?: boolean; dueDate?: string; value?: number; paymentDate?: string | null; confirmedDate?: string | null }[] }>(
+      apiKey,
+      'GET',
+      `/subscriptions/${encodeURIComponent(subscriptionId)}/payments?limit=100`,
+    );
+    return (res.data ?? [])
+      .map((p) => {
+        const paidOn = p.confirmedDate || p.paymentDate;
+        return {
+          id: p.id,
+          status: p.deleted ? ('expired' as const) : subscriptionChargeStatus(p.status),
+          dueDate: p.dueDate ?? '',
+          valueCents: Math.round((p.value ?? 0) * 100),
+          paidAt: paidOn ? new Date(`${paidOn}T12:00:00-03:00`) : null,
+        };
+      })
+      .sort((x, y) => x.dueDate.localeCompare(y.dueDate));
+  }
+
+  async subscriptionInfo(apiKey: string, subscriptionId: string): Promise<SubscriptionInfo> {
+    const s = await this.call<{ status?: string; deleted?: boolean; nextDueDate?: string }>(apiKey, 'GET', `/subscriptions/${encodeURIComponent(subscriptionId)}`);
+    return { active: !s.deleted && s.status === 'ACTIVE', nextDueDate: s.nextDueDate ?? null };
+  }
+
+  async cancelSubscription(apiKey: string, subscriptionId: string): Promise<void> {
+    try {
+      await this.call(apiKey, 'DELETE', `/subscriptions/${encodeURIComponent(subscriptionId)}`);
+    } catch (err) {
+      if (err instanceof GatewayError && err.status === 404) return;
+      throw err;
+    }
+  }
+
   /** Cliente na conta do lojista: o mesmo CPF reaproveita o cadastro. Os avisos do Asaas ficam desligados (quem avisa é a loja). */
   private async customerId(apiKey: string, c: NewCharge['customer']) {
     const found = await this.call<{ data?: { id: string }[] }>(apiKey, 'GET', `/customers?cpfCnpj=${encodeURIComponent(c.document)}&limit=1`);
@@ -204,7 +307,7 @@ export class AsaasGateway extends PaymentGateway {
     };
   }
 
-  private async call<T = Record<string, unknown>>(apiKey: string, method: string, path: string, body?: unknown): Promise<T> {
+  private async call<T = Record<string, unknown>>(apiKey: string, method: string, path: string, body?: unknown, timeoutMs = 20_000): Promise<T> {
     let res: Response;
     try {
       res = await fetch(this.url + path, {
@@ -215,7 +318,7 @@ export class AsaasGateway extends PaymentGateway {
           'User-Agent': 'opta-commerce',
         },
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
       this.log.warn(`${method} ${path}: ${(err as Error).message}`);

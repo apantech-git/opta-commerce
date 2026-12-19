@@ -23,6 +23,7 @@ export const adminNav: NavItem[] = [
 export const nav: NavItem[] = [
   { to: '/', label: 'Início', icon: 'home' },
   { to: '/pedidos', label: 'Pedidos', icon: 'bag' },
+  { to: '/assinaturas', label: 'Assinaturas', icon: 'repeat' },
   {
     to: '/produtos',
     label: 'Produtos',

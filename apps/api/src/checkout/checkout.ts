@@ -356,6 +356,20 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  /** Loja no ar pelo endereço (usado também pelas assinaturas). */
+  async storeBySlug(slug: string) {
+    return this.store(slug);
+  }
+
+  /**
+   * Opções de frete para os itens (o preço sempre sai da transportadora).
+   * `subscription`: cotação de um produto de assinatura (que não entra na sacola).
+   */
+  async shippingFor(store: Store & { _id: unknown }, zip: string, items: { variantId: string; quantity: number }[], serviceId?: string, kind: 'cart' | 'subscription' = 'cart') {
+    const parcels = await this.parcels(store, items, kind);
+    return this.callShipping(() => this.shipping.quote(store.address!.zip!, zip, parcels, serviceId));
+  }
+
   private async store(slug: string) {
     const store = await this.stores.findOne({ slug }).lean();
     if (!store || store.status === 'suspended') throw notFound('Loja não encontrada.');
@@ -370,22 +384,25 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     return null;
   }
 
-  private assertReady(store: Store) {
+  assertReady(store: Store) {
     if (this.blocker(store)) {
       throw apiError(409, 'CHECKOUT_UNAVAILABLE', 'Esta loja ainda não está recebendo pedidos online. Fale com a loja pelo WhatsApp ou e-mail.');
     }
   }
 
   /** Peso e medidas de cada item, do cadastro (ou a caixa padrão, se faltar). */
-  private async parcels(store: Store & { _id: unknown }, items: { variantId: string; quantity: number }[]): Promise<Parcel[]> {
+  private async parcels(store: Store & { _id: unknown }, items: { variantId: string; quantity: number }[], kind: 'cart' | 'subscription' = 'cart'): Promise<Parcel[]> {
     const storeId = store._id;
     const ids = [...new Set(items.map((i) => i.variantId))];
     const vs = await this.variants.find({ storeId, _id: { $in: ids.map((id) => oid(id)) }, active: { $ne: false } }).lean();
     const ps = await this.products
       .find({ storeId, _id: { $in: vs.map((v) => v.productId) }, status: 'active' })
-      .select('_id')
+      .select('_id subscription')
       .lean();
-    const activeProducts = new Set(ps.map((p) => String(p._id)));
+    if (kind === 'cart' && ps.some((p) => p.subscription)) {
+      throw unprocessable('Produto de assinatura não entra na sacola: assine pela página do produto.', { items: 'Assinatura.' });
+    }
+    const activeProducts = new Set(ps.filter((p) => kind === 'cart' || p.subscription).map((p) => String(p._id)));
     const byId = new Map(vs.filter((v) => activeProducts.has(String(v.productId))).map((v) => [String(v._id), v]));
     const qty = new Map<string, number>();
     for (const i of items) qty.set(i.variantId, (qty.get(i.variantId) ?? 0) + i.quantity);
