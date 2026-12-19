@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CheckoutService } from '../src/checkout/checkout.js';
+import { GaCollector } from '../src/marketing/marketing.js';
 import {
   type AccountStatus,
   type ChargeStatus,
@@ -71,8 +72,17 @@ const buyer = {
   address: { zip: '20040-020', street: 'Rua da Assembleia', number: '10', complement: 'Sala 2', district: 'Centro', city: 'Rio de Janeiro', state: 'RJ' },
 };
 
+/** Google Analytics falso: guarda o que seria enviado. */
+class FakeGa extends GaCollector {
+  sent: { id: string; secret: string; body: any }[] = [];
+  send = vi.fn(async (id: string, secret: string, body: unknown) => {
+    this.sent.push({ id, secret, body });
+  });
+}
+
 describe('checkout da loja', () => {
   let t: TestApp;
+  const ga = new FakeGa();
   const gateway = new FakeGateway();
   const shipping = new FakeShipping();
   let owner: Awaited<ReturnType<typeof signup>>;
@@ -86,6 +96,7 @@ describe('checkout da loja', () => {
     t = await startTestApp({ ASAAS_WEBHOOK_TOKEN: WEBHOOK_TOKEN, ASAAS_PLATFORM_WALLET_ID: WALLET }, [
       { provide: PaymentGateway, useValue: gateway },
       { provide: ShippingProvider, useValue: shipping },
+      { provide: GaCollector, useValue: ga },
     ]);
     owner = await signup(t, 'vende');
     const me = await t.http().get('/v1/store').set(bearer(owner.token)).expect(200);
@@ -247,5 +258,65 @@ describe('checkout da loja', () => {
   it('recusa forma de entrega que não existe mais para o CEP', async () => {
     const res = await place({ ...order, shippingServiceId: '77', items: [{ variantId: dourado, quantity: 1 }] }, 422);
     expect(res.body.fields).toHaveProperty('shippingServiceId');
+  });
+
+  it('configura o Google Analytics e o Pixel, sem devolver a chave secreta', async () => {
+    const bad = await t.http().put('/v1/store/marketing').set(bearer(owner.token)).send({ ga4Id: 'UA-123', metaPixelId: 'abc' }).expect(422);
+    expect(Object.keys(bad.body.fields)).toEqual(expect.arrayContaining(['ga4Id', 'metaPixelId']));
+    const res = await t
+      .http()
+      .put('/v1/store/marketing')
+      .set(bearer(owner.token))
+      .send({ ga4Id: 'g-ab12cd34ef', ga4Secret: 'segredo-do-measurement', metaPixelId: '123456789012345' })
+      .expect(200);
+    expect(res.body).toEqual({ ga4Id: 'G-AB12CD34EF', ga4SecretSet: true, metaPixelId: '123456789012345' });
+    // Salvar de novo sem a chave mantém a guardada.
+    const again = await t.http().put('/v1/store/marketing').set(bearer(owner.token)).send({ metaPixelId: '' }).expect(200);
+    expect(again.body).toEqual({ ga4Id: 'G-AB12CD34EF', ga4SecretSet: true, metaPixelId: null });
+    const shell = await t.http().get(api('/shell')).expect(200);
+    expect(shell.body.tracking).toEqual({ ga4Id: 'G-AB12CD34EF', metaPixelId: null, serverPurchase: true });
+    expect(JSON.stringify(shell.body)).not.toContain('segredo');
+  });
+
+  it('manda a compra paga ao Google uma vez, só com o consentimento do cliente', async () => {
+    const before = ga.sent.length;
+    // Sem o identificador do visitante (não aceitou cookies): nada vai ao Google.
+    const silent = await place({ ...order, items: [{ variantId: dourado, quantity: 1 }] });
+    gateway.status = 'paid';
+    await t.http().get(api(`/orders/${silent.body.id}?t=${silent.body.token}`)).expect(200);
+    expect(ga.sent.length).toBe(before);
+
+    gateway.status = 'pending';
+    const res = await place({ ...order, items: [{ variantId: dourado, quantity: 2 }], analytics: { gaClientId: '1234567890.1700000000', gaSessionId: '1700000123' } });
+    const chargeId = gateway.charges.at(-1)!.id;
+    gateway.status = 'paid';
+    const hook = { event: 'PAYMENT_RECEIVED', payment: { id: chargeId, externalReference: `${owner.storeId}:${res.body.id}` } };
+    await t.http().post('/v1/public/asaas/webhook').set('asaas-access-token', WEBHOOK_TOKEN).send(hook).expect(200);
+    await t.http().post('/v1/public/asaas/webhook').set('asaas-access-token', WEBHOOK_TOKEN).send(hook).expect(200);
+    await t.http().get(api(`/orders/${res.body.id}?t=${res.body.token}`)).expect(200);
+    expect(ga.sent.length).toBe(before + 1);
+    const sent = ga.sent.at(-1)!;
+    expect(sent).toMatchObject({ id: 'G-AB12CD34EF', secret: 'segredo-do-measurement' });
+    expect(sent.body).toMatchObject({
+      client_id: '1234567890.1700000000',
+      events: [
+        {
+          name: 'purchase',
+          params: {
+            transaction_id: String(res.body.number),
+            currency: 'BRL',
+            value: 224,
+            shipping: 24,
+            session_id: '1700000123',
+            items: [expect.objectContaining({ item_name: expect.any(String), item_variant: 'Dourado', price: 100, quantity: 2 })],
+          },
+        },
+      ],
+    });
+  });
+
+  it('identificador inválido do visitante é ignorado, sem travar a compra', async () => {
+    gateway.status = 'pending';
+    await place({ ...order, items: [{ variantId: product.variants[1]!.id, quantity: 1 }], analytics: { gaClientId: '<script>' } });
   });
 });

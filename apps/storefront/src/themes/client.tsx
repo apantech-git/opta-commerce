@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { addToCart, cartCount, useCart } from '@/lib/cart';
+import { track } from '@/lib/tracking';
 
 /** Link da sacola com a quantidade de itens, atualizada na hora. */
 export function CartLink({
@@ -33,7 +34,22 @@ export function CartLink({
  * Botão "Adicionar" do cartão (modelo Mercado). Com uma variação só, põe direto
  * na sacola; com opções, leva para a página do produto escolher.
  */
-export function QuickAdd({ slug, variantId, href, inStock, className }: { slug: string; variantId: string | null; href: string; inStock: boolean; className?: string }) {
+export function QuickAdd({
+  slug,
+  variantId,
+  href,
+  inStock,
+  className,
+  item,
+}: {
+  slug: string;
+  variantId: string | null;
+  href: string;
+  inStock: boolean;
+  className?: string;
+  /** Para a medição (Google Analytics e Pixel). */
+  item?: { id: string; name: string; priceCents: number };
+}) {
   const [done, setDone] = useState(false);
   const router = useRouter();
   if (!inStock) {
@@ -59,6 +75,7 @@ export function QuickAdd({ slug, variantId, href, inStock, className }: { slug: 
         e.preventDefault();
         if (done) return router.push('/carrinho');
         addToCart(slug, variantId, 1);
+        if (item) track('add_to_cart', { valueCents: item.priceCents, items: [{ ...item, quantity: 1 }] });
         setDone(true);
       }}
     >

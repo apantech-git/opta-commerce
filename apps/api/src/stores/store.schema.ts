@@ -94,6 +94,11 @@ export const StoreSchema = new Schema(
     /** Sem valor até o lojista salvar a aparência pela primeira vez (a loja usa o padrão). */
     appearance: { type: AppearanceSchema, default: undefined },
     payments: { type: PaymentsSchema, default: undefined },
+    /** Google Analytics 4 e Pixel da Meta na loja virtual (a chave do Measurement Protocol fica criptografada). */
+    marketing: {
+      type: new Schema({ ga4Id: String, ga4SecretSealed: String, metaPixelId: String }, { _id: false }),
+      default: undefined,
+    },
   },
   { timestamps: true, collection: 'stores' },
 );

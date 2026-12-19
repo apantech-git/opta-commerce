@@ -163,6 +163,11 @@ export const OrderSchema = new Schema(
     subscriptionCycle: { type: Number, default: null },
     /** Código da página do pedido do cliente (link sem login). */
     accessToken: { type: String, default: undefined },
+    /** Visitante no Google Analytics (só com o consentimento do cliente) e quando a compra foi enviada a ele. */
+    analytics: {
+      type: new Schema({ gaClientId: String, gaSessionId: String, sentAt: Date }, { _id: false }),
+      default: undefined,
+    },
     placedAt: { type: Date, required: true },
     /** Histórico de status, com quem mudou. */
     events: { type: [OrderEventSchema], default: [] },

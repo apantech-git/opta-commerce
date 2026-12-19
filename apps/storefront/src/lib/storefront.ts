@@ -1,5 +1,6 @@
 import { type ResolvedAppearance, STORE_DOMAIN } from '@opta/shared';
 import { permanentRedirect } from 'next/navigation';
+import type { Tracking } from './tracking';
 
 /** Cartão de produto, como a API manda nas listas (início, catálogo, parecidos). */
 export type StoreProduct = {
@@ -25,6 +26,8 @@ export type StoreCategory = { id: string; name: string; slug: string; count: num
 /** O que toda página da loja recebe: a loja, a aparência e as categorias com produtos. */
 export type StoreShell = {
   store: { name: string; slug: string; whatsapp: string | null; email: string | null };
+  /** Google Analytics e Pixel da Meta configurados pelo lojista (null: nenhum). */
+  tracking: Tracking | null;
   appearance: ResolvedAppearance;
   categories: StoreCategory[];
 };
@@ -76,6 +79,7 @@ export type CartLine =
       requested: number;
       quantity: number;
       stock: number;
+      productId: string;
       productSlug: string;
       name: string;
       variantLabel: string;
@@ -181,7 +185,7 @@ export type PublicOrder = {
   placedAt: string;
   store: { name: string; whatsapp: string | null; email: string | null };
   customer: { name: string; email: string };
-  items: { name: string; variantLabel: string; image: string | null; quantity: number; unitPriceCents: number; totalCents: number }[];
+  items: { id: string; name: string; variantLabel: string; image: string | null; quantity: number; unitPriceCents: number; totalCents: number }[];
   subtotalCents: number;
   shippingCents: number;
   discountCents: number;

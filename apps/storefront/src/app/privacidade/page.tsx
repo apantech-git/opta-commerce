@@ -23,7 +23,7 @@ async function Legal({ searchParams }: { searchParams: PageProps<'/privacidade'>
   return (
     <StoreFrame shell={shell} intro={false}>
       <title>{`Política de privacidade | ${shell.store.name}`}</title>
-      <PrivacyView store={info.store} />
+      <PrivacyView store={info.store} slug={shell.store.slug} tracking={shell.tracking ?? null} />
     </StoreFrame>
   );
 }

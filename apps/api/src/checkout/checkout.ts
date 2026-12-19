@@ -31,6 +31,7 @@ import { PaymentGateway } from '../payments/payment-gateway.js';
 import { PaymentsService } from '../payments/payments.js';
 import { DEFAULT_PARCEL, type Parcel, ShippingError, ShippingProvider } from '../shipping/shipping.js';
 import { UploadsService } from '../uploads/uploads.service.js';
+import { MarketingService } from '../marketing/marketing.js';
 import { STORE_MODEL, type Store } from '../stores/store.schema.js';
 
 /** Quanto tempo o cliente tem para pagar antes de a reserva voltar ao estoque. */
@@ -74,6 +75,14 @@ export const checkoutSchema = z.object({
   shippingServiceId: z.string().regex(/^\d{1,10}$/, 'Escolha a forma de entrega.'),
   payment: z.object({ method: z.enum(PAYMENT_METHODS) }),
   customerNote: z.string().trim().max(500).default(''),
+  /** Identificador do visitante no Google Analytics (o cookie _ga), mandado só se o cliente aceitou os cookies. */
+  analytics: z
+    .object({
+      gaClientId: z.string().regex(/^\d{1,12}\.\d{1,12}$/),
+      gaSessionId: z.string().regex(/^\d{1,12}$/).optional(),
+    })
+    .optional()
+    .catch(undefined),
 });
 export type CheckoutDto = z.infer<typeof checkoutSchema>;
 
@@ -116,6 +125,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     private readonly uploads: UploadsService,
     private readonly config: ConfigService<Env, true>,
     private readonly accounts: AccountsService,
+    private readonly marketing: MarketingService,
   ) {}
 
   onModuleInit() {
@@ -186,7 +196,14 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     const expiresAt = new Date(now.getTime() + PAY_WINDOW_MS[method]);
     await this.orderModel.updateOne(
       { storeId, _id: created.id },
-      { $set: { accessToken: token, 'payment.provider': store.payments!.provider, 'payment.expiresAt': expiresAt } },
+      {
+        $set: {
+          accessToken: token,
+          'payment.provider': store.payments!.provider,
+          'payment.expiresAt': expiresAt,
+          ...(dto.analytics && store.marketing?.ga4Id && { analytics: dto.analytics }),
+        },
+      },
     );
 
     const wallet = this.config.get('ASAAS_PLATFORM_WALLET_ID', { infer: true });
@@ -275,7 +292,10 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
     const chargeId = order.payment.chargeId;
 
     const status = await this.gateway.chargeStatus(apiKey, chargeId);
-    if (status === 'paid') return this.settle(() => this.orders.markPaid(storeId, orderId, { at: now }));
+    if (status === 'paid') {
+      await this.settle(() => this.orders.markPaid(storeId, orderId, { at: now }));
+      return this.marketing.purchase(storeId, orderId);
+    }
     if (status === 'expired' || status === 'refunded') return this.expire(storeId, orderId, 'O prazo para pagar acabou.');
     if (order.payment.expiresAt && order.payment.expiresAt < now) {
       try {
@@ -328,6 +348,7 @@ export class CheckoutService implements OnModuleInit, OnModuleDestroy {
       store: { name: store.name, whatsapp: store.whatsapp ?? null, email: store.email ?? null },
       customer: { name: o.customer.name, email: o.customer.email },
       items: o.items.map((i) => ({
+        id: String(i.productId),
         name: i.name,
         variantLabel: i.variantLabel,
         image: i.imageKey ? this.uploads.url(i.imageKey) : null,

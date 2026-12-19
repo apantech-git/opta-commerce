@@ -7,6 +7,7 @@ import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } fro
 import type { Profile } from '@/lib/account';
 import { type CartItem, replaceCart, useCart } from '@/lib/cart';
 import type { CartLine, PricedCart, ShippingOption } from '@/lib/storefront';
+import { analyticsIds, track } from '@/lib/tracking';
 import { Field } from './Field';
 
 type Priced = Extract<CartLine, { totalCents: number }>;
@@ -120,6 +121,8 @@ export function CheckoutView({
   const wanted = JSON.stringify(items);
 
   const [priced, setPriced] = useState<PricedCart | null>(null);
+  /** Início do checkout medido uma vez por visita à página. */
+  const startedRef = useRef(false);
   const [cartIssue, setCartIssue] = useState(false);
   const [form, setForm] = useState<Form>(() => fromAccount(account));
   const [errors, setErrors] = useState<Partial<Record<keyof Form | 'shipping', string>>>({});
@@ -155,7 +158,15 @@ export function CheckoutView({
       .then((r) => (r.ok ? (r.json() as Promise<PricedCart>) : Promise.reject(new Error(String(r.status)))))
       .then((cart) => {
         setCartIssue(cart.lines.some((l) => l.status !== 'ok'));
-        setPriced({ ...cart, lines: cart.lines.filter((l): l is Priced => l.status === 'ok' || l.status === 'reduced') });
+        const lines = cart.lines.filter((l): l is Priced => l.status === 'ok' || l.status === 'reduced');
+        setPriced({ ...cart, lines });
+        if (!startedRef.current && lines.length) {
+          startedRef.current = true;
+          track('begin_checkout', {
+            valueCents: lines.reduce((s, l) => s + l.totalCents, 0),
+            items: lines.map((l) => ({ id: l.productId, name: l.name, variant: l.variantLabel || undefined, priceCents: l.unitPriceCents, quantity: l.quantity })),
+          });
+        }
       })
       .catch((err: Error) => {
         if (err.name !== 'AbortError') setFormError('Não foi possível carregar a sacola. Confira sua conexão e recarregue a página.');
@@ -277,6 +288,7 @@ export function CheckoutView({
           shippingServiceId: serviceId,
           payment: { method },
           customerNote: form.note,
+          analytics: analyticsIds(),
         }),
       });
       const body = (await res.json().catch(() => null)) as {

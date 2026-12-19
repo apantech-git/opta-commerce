@@ -109,6 +109,15 @@ export class StorefrontService {
       storeId,
       shell: {
         store: { name: store.name, slug: store.slug, whatsapp: store.whatsapp ?? null, email: store.email ?? null },
+        /** Medição na loja (só os IDs públicos). `serverPurchase`: a compra vai ao Google pela API, não pela página. */
+        tracking:
+          store.marketing?.ga4Id || store.marketing?.metaPixelId
+            ? {
+                ga4Id: store.marketing.ga4Id ?? null,
+                metaPixelId: store.marketing.metaPixelId ?? null,
+                serverPurchase: !!(store.marketing.ga4Id && store.marketing.ga4SecretSealed),
+              }
+            : null,
         appearance,
         categories,
       },
@@ -300,6 +309,7 @@ export class StorefrontService {
           requested: i.quantity,
           quantity,
           stock,
+          productId: String(p._id),
           productSlug: p.slug,
           name: p.name,
           variantLabel: p.options.map((o) => opts[o.name ?? '']).filter(Boolean).join(' / '),

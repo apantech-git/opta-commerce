@@ -47,8 +47,6 @@ export const nav: NavItem[] = [
     to: '/redes-sociais',
     label: 'Redes sociais',
     icon: 'at',
-    tag: 'em breve',
-    soon: 'Seguidores, alcance e posts do Instagram e do Facebook chegam na fase 2.',
   },
   {
     to: '/configuracoes',

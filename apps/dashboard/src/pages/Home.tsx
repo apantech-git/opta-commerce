@@ -116,15 +116,14 @@ export function Home() {
         <section className="card card-dashed reveal" style={stagger(10)}>
           <div className="card-head" style={{ justifyContent: 'flex-start', alignItems: 'center' }}>
             <Icon name="instagram" size={22} />
-            <h2>Instagram e Facebook</h2>
+            <h2>Instagram</h2>
           </div>
           <p style={{ fontSize: 14, color: 'var(--ink-2)' }}>
-            Vincule as redes da loja para ver seguidores, alcance e posts recentes aqui no painel.
+            Acompanhe seguidores, alcance e o desempenho dos posts, e responda os comentários aqui no painel.
           </p>
           <Link viewTransition to="/redes-sociais" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>
-            Vincular redes
+            Ver redes sociais
           </Link>
-          <span className="card-note">Chega na fase 2</span>
         </section>
       </div>
     </>

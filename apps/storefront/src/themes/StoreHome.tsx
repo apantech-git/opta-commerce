@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { StorefrontData, StoreProduct, StoreShell } from '@/lib/storefront';
 import { AtCard, AtelierHome, AtFooter, AtHeader } from './Atelier';
 import { EdCard, EdFooter, EdHeader, EditorialHome } from './Editorial';
+import { CookieConsent } from '@/store/CookieConsent';
 import { Intro } from './Intro';
 import { ImCard, ImFooter, ImpactoHome, ImTop } from './Impacto';
 import { MercadoHome, MkCard, MkFooter, MkHeader } from './Mercado';
@@ -38,6 +39,7 @@ export function StoreHome({ data, intro = true }: { data: StorefrontData; intro?
     <div className={`theme theme-${data.appearance.template}`} style={themeVars(data.appearance.colors)}>
       {intro && <Intro name={data.store.name} appearance={data.appearance} />}
       <Home data={data} />
+      {intro && <CookieConsent slug={data.store.slug} tracking={data.tracking ?? null} />}
     </div>
   );
 }
@@ -53,6 +55,7 @@ export function StoreFrame({ shell, nav, intro = true, children }: { shell: Stor
         <main className="sp wrap">{children}</main>
         <Footer shell={shell} />
       </div>
+      <CookieConsent slug={shell.store.slug} tracking={shell.tracking ?? null} />
     </div>
   );
 }

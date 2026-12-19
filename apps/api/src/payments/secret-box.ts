@@ -7,8 +7,15 @@ import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } f
 export class SecretBox {
   private readonly key: Buffer;
 
-  /** `secret` vazio: chave derivada do `fallback` (JWT_SECRET), separada do uso original. */
-  constructor(secret: string, fallback: string) {
+  /**
+   * `secret` vazio: chave derivada do `fallback` (JWT_SECRET), separada do uso original.
+   * `purpose`: outro uso (ex.: tokens do Instagram) ganha uma chave própria, derivada do mesmo segredo.
+   */
+  constructor(secret: string, fallback: string, purpose?: string) {
+    if (purpose) {
+      this.key = Buffer.from(hkdfSync('sha256', secret || fallback, 'opta', purpose, 32));
+      return;
+    }
     this.key = secret
       ? createHash('sha256').update(secret).digest()
       : Buffer.from(hkdfSync('sha256', fallback, 'opta', 'opta-payments-v1', 32));

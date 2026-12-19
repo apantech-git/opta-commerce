@@ -27,17 +27,19 @@ import {
 import { toast } from '../lib/toast.ts'
 import { useLoad } from '../lib/useLoad.ts'
 import { useSheet } from '../lib/useSheet.ts'
+import { IntegrationsTab } from './SettingsIntegrations.tsx'
 import { PaymentsTab } from './SettingsPayments.tsx'
 
-type Tab = 'loja' | 'equipe' | 'pagamentos'
+type Tab = 'loja' | 'equipe' | 'pagamentos' | 'integracoes'
 
 const tabs: { value: Tab; label: string }[] = [
   { value: 'loja', label: 'Dados da loja' },
   { value: 'equipe', label: 'Equipe' },
   { value: 'pagamentos', label: 'Pagamentos' },
+  { value: 'integracoes', label: 'Integrações' },
 ]
 
-/** Configurações (só o dono): dados da loja, equipe e pagamentos. A aba fica na URL (`?aba=`). */
+/** Configurações (só o dono): dados da loja, equipe, pagamentos e integrações. A aba fica na URL (`?aba=`). */
 export function Settings() {
   const session = useSession()
   const [params, setParams] = useSearchParams()
@@ -76,6 +78,7 @@ export function Settings() {
           {tab === 'loja' && <StoreTab />}
           {tab === 'equipe' && <TeamTab me={session.user.id} />}
           {tab === 'pagamentos' && <PaymentsTab />}
+          {tab === 'integracoes' && <IntegrationsTab />}
         </>
       )}
     </>

@@ -10,6 +10,9 @@ import { LocalDisk, StorageModule } from '@nestjs/storage';
 import { minutes, seconds, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccountsService, CustomerAuthController, StorefrontAccountController } from './accounts/accounts.js';
 import { OAuthSocialLogin, SocialLogin } from './accounts/social.js';
+import { GaCollector, HttpGaCollector, MarketingController, MarketingService } from './marketing/marketing.js';
+import { DemoInstagramClient, GraphInstagramClient, InstagramClient } from './social/instagram.client.js';
+import { InstagramCallbackController, SocialController, SocialService } from './social/social.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
 import { JwtAuth } from './auth/jwt-auth.provider.js';
@@ -134,6 +137,9 @@ function uploadsRoot(dir: string) {
     }),
   ],
   controllers: [
+    MarketingController,
+    SocialController,
+    InstagramCallbackController,
     HealthController,
     AuthController,
     StoresController,
@@ -191,6 +197,18 @@ function uploadsRoot(dir: string) {
     ChatService,
     { provide: Mailer, useClass: SmtpMailer },
     { provide: SocialLogin, useClass: OAuthSocialLogin },
+    SocialService,
+    MarketingService,
+    { provide: GaCollector, useClass: HttpGaCollector },
+    {
+      // Sem app da Meta, em desenvolvimento, entra a conta de demonstração.
+      provide: InstagramClient,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) =>
+        config.get('NODE_ENV', { infer: true }) === 'development' && !config.get('INSTAGRAM_APP_ID', { infer: true })
+          ? new DemoInstagramClient()
+          : new GraphInstagramClient(config),
+    },
     { provide: ShippingProvider, useClass: MelhorEnvioShipping },
     // Gateway de pagamento atrás da camada própria (os testes trocam por um falso).
     { provide: PaymentGateway, useClass: AsaasGateway },

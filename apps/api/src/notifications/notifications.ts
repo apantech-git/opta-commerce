@@ -10,6 +10,7 @@ import { notFound } from '../common/errors.js';
 import { StorePolicy } from '../common/store.policy.js';
 import { ORDER_MODEL, type Order } from '../orders/orders.schemas.js';
 import { StockService } from '../stock/stock.js';
+import { SOCIAL_ACCOUNT_MODEL, type SocialAccount } from '../social/social.schema.js';
 import { SUBSCRIPTION_MODEL, type Subscription } from '../subscriptions/subscription.schema.js';
 import { STORE_MODEL, type Store } from '../stores/store.schema.js';
 
@@ -85,6 +86,7 @@ export class NotificationsService {
     @InjectModel(ORDER_MODEL) private readonly orders: Model<Order>,
     @InjectModel(CONVERSATION_MODEL) private readonly conversations: Model<Conversation>,
     @InjectModel(SUBSCRIPTION_MODEL) private readonly subscriptions: Model<Subscription>,
+    @InjectModel(SOCIAL_ACCOUNT_MODEL) private readonly social: Model<SocialAccount>,
     private readonly stock: StockService,
   ) {}
 
@@ -94,7 +96,7 @@ export class NotificationsService {
     const storeId = user.storeId;
     const owner = user.role === 'owner';
     const weekAgo = new Date(Date.now() - 7 * 86_400_000);
-    const [products, toShip, stock, unreadChats, canceledSubs, pastDue] = await Promise.all([
+    const [products, toShip, stock, unreadChats, canceledSubs, pastDue, igExpired] = await Promise.all([
       this.products.countDocuments({ storeId, status: 'active' }),
       this.orders.countDocuments({ storeId, status: { $in: ['paid', 'preparing'] } }),
       this.stock.summary(storeId),
@@ -106,6 +108,7 @@ export class NotificationsService {
         .limit(50)
         .lean(),
       this.subscriptions.countDocuments({ storeId, status: 'past_due' }),
+      this.social.findOne({ storeId, provider: 'instagram', status: 'expired' }).select('username').lean(),
     ]);
 
     const items: Notice[] = [];
@@ -184,6 +187,17 @@ export class NotificationsService {
         body: 'O cartão foi recusado no vencimento. O Asaas tenta de novo; o envio do mês sai quando a cobrança passar.',
         href: '/assinaturas?status=past_due',
         cta: 'Ver assinaturas',
+      });
+    }
+
+    if (igExpired) {
+      items.push({
+        id: `instagram-expired:${igExpired.username}`,
+        kind: 'action',
+        title: 'Reconecte o Instagram',
+        body: `O acesso a @${igExpired.username} venceu ou foi removido. Os números param de atualizar até conectar de novo.`,
+        href: '/redes-sociais',
+        cta: 'Reconectar',
       });
     }
 

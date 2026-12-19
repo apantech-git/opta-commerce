@@ -3,6 +3,7 @@
 import { formatBRL } from '@opta/shared';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { trackPurchaseOnce } from '@/lib/tracking';
 import type { PublicOrder } from '@/lib/storefront';
 
 /** Enquanto espera o pagamento, a página confere a cada tantos segundos. */
@@ -71,6 +72,17 @@ export function OrderView({ slug, id, token }: { slug: string; id: string; token
   }, [slug, id, token, apply]);
 
   const pending = order?.status === 'pending';
+
+  // Compra confirmada: medida uma vez (o Google pode receber pela API, sem depender desta página).
+  useEffect(() => {
+    if (!order || order.status === 'pending' || order.status === 'canceled') return;
+    trackPurchaseOnce(order.id, {
+      transactionId: String(order.number),
+      valueCents: order.totalCents,
+      shippingCents: order.shippingCents,
+      items: order.items.map((i) => ({ id: i.id, name: i.name, variant: i.variantLabel || undefined, priceCents: i.unitPriceCents, quantity: i.quantity })),
+    });
+  }, [order]);
 
   // Confere de novo enquanto espera o pagamento (e só com a aba aberta na frente).
   useEffect(() => {

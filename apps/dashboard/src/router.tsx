@@ -26,6 +26,7 @@ import { Products } from './pages/Products.tsx'
 import { Stock } from './pages/Stock.tsx'
 import { Settings } from './pages/Settings.tsx'
 import { Help } from './pages/Help.tsx'
+import { Social } from './pages/Social.tsx'
 import { Soon } from './pages/Soon.tsx'
 
 /** Área logada da loja: sem sessão, vai para o login e volta para cá depois. A equipe da Opta vai para a administração. */
@@ -96,6 +97,7 @@ export const router = createBrowserRouter([
       { path: 'cupons/parceiros/:id', element: <PartnerDetail /> },
       { path: 'financeiro', element: <Finance /> },
       { path: 'aparencia', element: <AppearancePage /> },
+      { path: 'redes-sociais', element: <Social /> },
       { path: 'conta', element: <Account /> },
       { path: 'configuracoes', element: <Settings /> },
       { path: 'ajuda', element: <Help /> },

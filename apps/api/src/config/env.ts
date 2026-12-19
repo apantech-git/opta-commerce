@@ -58,6 +58,15 @@ export const envSchema = z.object({
   FACEBOOK_APP_SECRET: z.string().default(''),
 
   /**
+   * Instagram das lojas (menu Redes sociais), pelo produto "Instagram API" do
+   * app da Meta: o ID e o segredo são os do Instagram, não os do Facebook.
+   * Endereço de retorno a cadastrar: `<PUBLIC_URL>/v1/public/instagram/callback`.
+   * Sem as chaves, em desenvolvimento entra uma conta de demonstração.
+   */
+  INSTAGRAM_APP_ID: z.string().default(''),
+  INSTAGRAM_APP_SECRET: z.string().default(''),
+
+  /**
    * E-mail (SMTP) dos avisos de mensagens. Sem SMTP_HOST, nada é enviado: em
    * desenvolvimento o e-mail é salvo em storage/mails para conferir.
    * Porta 465 usa SSL direto (SMTP_SECURE=true); 587 usa STARTTLS.

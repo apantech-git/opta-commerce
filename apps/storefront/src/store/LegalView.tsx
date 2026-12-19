@@ -1,11 +1,19 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import type { Tracking } from '@/lib/tracking';
+import { CookieSettings } from './CookieConsent';
 import type { AccountInfo } from '@/lib/account';
 
 /** Data da versão dos textos (a mesma `termsVersion` que a API grava no aceite). */
 const UPDATED = '18 de dezembro de 2026';
 
 type StoreLegal = AccountInfo['store'];
+
+/** "O Google Analytics e a Meta (Facebook e Instagram)". */
+const measuredBy = (t: Tracking, capital = false) => {
+  const text = [t.ga4Id && 'o Google Analytics', t.metaPixelId && 'a Meta (Facebook e Instagram)'].filter(Boolean).join(' e ');
+  return capital ? text.replace(/^./, (c) => c.toUpperCase()) : text;
+};
 
 /** "Loja X (Razão Social, CNPJ 00.000.000/0000-00)". */
 function who(s: StoreLegal) {
@@ -165,7 +173,7 @@ export function TermsView({ store: s }: { store: StoreLegal }) {
   );
 }
 
-export function PrivacyView({ store: s }: { store: StoreLegal }) {
+export function PrivacyView({ store: s, slug, tracking }: { store: StoreLegal; slug: string; tracking: Tracking | null }) {
   return (
     <Legal title="Política de privacidade" other={{ href: '/termos', label: 'Termos de uso' }}>
       <p>
@@ -197,6 +205,13 @@ export function PrivacyView({ store: s }: { store: StoreLegal }) {
           <strong>Navegação:</strong> a sacola fica guardada no seu próprio navegador. Usamos um cookie essencial para manter você conectado à
           sua conta.
         </li>
+        {tracking && (
+          <li>
+            <strong>Cookies de medição:</strong> só se você aceitar no aviso de cookies, {measuredBy(tracking)} registram as páginas vistas, os
+            produtos colocados na sacola e as compras, com um identificador do seu navegador. Servem para entender as visitas e medir os anúncios
+            da loja (consentimento).
+          </li>
+        )}
       </ul>
 
       <h2>3. Para que usamos</h2>
@@ -221,9 +236,25 @@ export function PrivacyView({ store: s }: { store: StoreLegal }) {
         <li>
           <strong>Opta Commerce (apantech)</strong>, que mantém o site e os sistemas da loja.
         </li>
+        {tracking && (
+          <li>
+            {measuredBy(tracking, true)}, só se você aceitar os cookies de medição: páginas vistas, produtos e valores das compras, sem nome, e-mail
+            nem CPF.
+          </li>
+        )}
         <li>Autoridades públicas, quando a lei exigir.</li>
       </ul>
-      <p>Seus dados não são vendidos nem cedidos para publicidade de terceiros.</p>
+      <p>
+        Seus dados não são vendidos nem cedidos para publicidade de terceiros.
+        {tracking && ' Os cookies de medição, se aceitos, servem para medir as visitas e os anúncios da própria loja.'}
+      </p>
+
+      {tracking && (
+        <>
+          <h3>Cookies de medição</h3>
+          <CookieSettings slug={slug} />
+        </>
+      )}
 
       <h2>5. Por quanto tempo guardamos</h2>
       <ul>

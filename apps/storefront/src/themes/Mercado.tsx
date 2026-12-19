@@ -102,7 +102,7 @@ export function MkCard({ p, slug }: { p: StoreProduct; slug: string }) {
           {p.subscription && <span className="sp-per">/mês</span>}
         </span>
       </Link>
-      <QuickAdd slug={slug} variantId={p.variantId} href={productHref(p)} inStock={p.inStock} className="mk-add" />
+      <QuickAdd slug={slug} variantId={p.variantId} href={productHref(p)} inStock={p.inStock} className="mk-add" item={{ id: p.id, name: p.name, priceCents: p.priceCents }} />
     </div>
   );
 }

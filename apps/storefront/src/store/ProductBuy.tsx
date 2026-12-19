@@ -2,8 +2,9 @@
 
 import { formatBRL } from '@opta/shared';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { addToCart } from '@/lib/cart';
+import { track } from '@/lib/tracking';
 import { withStore } from './AuthView';
 import type { ProductDetail, ProductVariant } from '@/lib/storefront';
 
@@ -76,9 +77,18 @@ export function ProductBuy({ product, slug, whatsapp }: { product: ProductDetail
     setAdded(null);
   }
 
+  // Produto visto (só conta se o cliente aceitou os cookies).
+  useEffect(() => {
+    track('view_item', { valueCents: minPrice, items: [{ id: product.id, name: product.name, priceCents: minPrice, quantity: 1 }] });
+  }, [product.id, product.name, minPrice]);
+
   function add() {
     if (!variant || stock < 1) return;
     addToCart(slug, variant.id, qty, stock);
+    track('add_to_cart', {
+      valueCents: priceCents * qty,
+      items: [{ id: product.id, name: product.name, variant: Object.values(variant.options).join(' / ') || undefined, priceCents, quantity: qty }],
+    });
     setAdded(qty);
   }
 

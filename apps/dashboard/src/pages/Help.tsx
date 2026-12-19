@@ -168,6 +168,44 @@ const FAQ: { group: string; items: { q: string; a: ReactNode }[] }[] = [
         ),
       },
       {
+        q: 'Como ligo o Google Analytics ou o Pixel da Meta?',
+        a: (
+          <>
+            <p>
+              Em <Link to="/configuracoes?aba=integracoes">Configurações, Integrações</Link>, cole o ID de medição do Google Analytics 4 (começa com G-) e, se
+              quiser, o ID do Pixel da Meta. A loja passa a mandar as visitas, os produtos vistos, a sacola, o início do checkout e as compras.
+            </p>
+            <p>
+              Cole também a chave secreta do Measurement Protocol (no Google Analytics: Administrador, Fluxos de dados, o fluxo da Web). Com ela, a compra
+              entra no Google assim que o pagamento é confirmado, mesmo se o cliente pagou o Pix e fechou a página.
+            </p>
+            <p>
+              Com alguma integração ligada, a loja mostra um aviso de cookies e só mede quem aceitar, como pede a LGPD. Os números podem levar até um dia
+              para aparecer nos relatórios do Google.
+            </p>
+          </>
+        ),
+      },
+      {
+        q: 'Como conecto o Instagram da loja?',
+        a: (
+          <>
+            <p>
+              Em <Link to="/redes-sociais">Redes sociais</Link>, o dono da loja toca em <strong>Conectar Instagram</strong>, entra com a conta e autoriza. A conta precisa ser
+              profissional (comercial ou de criador): no app do Instagram, isso fica em Configurações, Tipo de conta e ferramentas.
+            </p>
+            <p>
+              Depois de conectar, você vê seguidores, alcance, visualizações, visitas ao perfil e o desempenho de cada post, e pode responder, ocultar ou apagar comentários.
+              Os números vêm da Meta e podem levar até 48 horas para fechar. Contas com menos de 100 seguidores recebem menos detalhes.
+            </p>
+            <p>
+              O acesso é renovado sozinho. Se ele vencer (por exemplo, se a senha do Instagram mudar), aparece um aviso no sino para conectar de novo. A Opta não publica nada
+              na sua conta.
+            </p>
+          </>
+        ),
+      },
+      {
         q: 'Como sei que um pedido foi pago?',
         a: (
           <p>
@@ -477,6 +515,10 @@ function Privacy() {
           <strong>Clientes das lojas:</strong> nome, e-mail, celular, CPF, endereço de entrega, produtos comprados, valores, assinaturas (com a bandeira e os quatro últimos
           números do cartão) e a escolha de receber ou não novidades da loja.
         </li>
+        <li>
+          <strong>Instagram conectado:</strong> nome de usuário, nome, foto e contagem de seguidores da conta, o acesso concedido (guardado criptografado) e um registro diário
+          de seguidores. Números dos posts e comentários são lidos da Meta na hora e não ficam guardados. Ao desconectar, tudo isso é apagado.
+        </li>
       </ul>
 
       <h3>Para que usamos</h3>
@@ -499,6 +541,10 @@ function Privacy() {
         </li>
         <li>
           <strong>Melhor Envio:</strong> CEP de origem e de destino, peso, medidas e valor dos produtos, para cotar o frete.
+        </li>
+        <li>
+          <strong>Meta (Instagram):</strong> só quando a loja conecta a conta. A Opta pede à Meta os números e comentários da conta e envia as respostas, ocultações e
+          exclusões feitas no painel.
         </li>
         <li>
           <strong>ViaCEP:</strong> o CEP digitado, para preencher o endereço.
